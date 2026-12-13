@@ -1,6 +1,6 @@
 {
   "name": "universal-plotting-app",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "description": "A digital universal plotting sheet for celestial and traditional navigation.",
   "license": "GPL-3.0-only",

@@ -113,7 +113,8 @@ export function App() {
     if (import.meta.env.DEV) return;
     const updateSW = registerSW({
       onNeedRefresh: () => setUpdate(() => () => void updateSW(true)),
-      onOfflineReady: () => setNotice({ level: 'done', message: 'The app is ready to work offline.' }),
+      // A background message must not replace a notice about the user's own action (for example TL-13).
+      onOfflineReady: () => setNotice((n) => n ?? { level: 'done', message: 'The app is ready to work offline.' }),
     });
   }, []);
 
