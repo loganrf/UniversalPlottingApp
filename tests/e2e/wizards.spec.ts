@@ -71,3 +71,34 @@ test('starts a new sheet at the selected point (PLT-16)', async ({ page }) => {
   await page.getByRole('tab', { name: 'Plot' }).click();
   await expect(page.getByRole('list', { name: 'Plot objects' })).toContainText('DR');
 });
+
+async function keep(page: Page) {
+  const label = await page.locator('.wizard-step label').first().textContent();
+  await page.getByRole('button', { name: 'Next step' }).click();
+  await expect(page.locator('.wizard-step label').first()).not.toHaveText(label ?? '');
+}
+
+test('reduces a Sun sight and plots the LOP (CEL-01 to CEL-06)', async ({ page }) => {
+  await openTab(page, 'Wizards');
+  await page.getByRole('button', { name: /Reduce a sight/ }).click();
+  await page.locator('.wizard-step select').selectOption('sun');
+  await keep(page); // body
+  await keep(page); // limb: lower
+  await answer(page, '2026-06-21');
+  await answer(page, '13:30:00');
+  await answer(page, '62 10.0');
+  await keep(page); // IC 0
+  await keep(page); // eye 2.5 m
+  await keep(page); // 10 °C
+  await keep(page); // 1010 hPa
+  await answer(page, '41 00 N', '50 00 W');
+  await page.getByRole('button', { name: 'Next step' }).click();
+  const result = page.getByTestId('wizard-result');
+  await expect(result).toContainText('INTERCEPT');
+  await expect(result).toContainText('LHA');
+  await page.getByRole('button', { name: 'Plot LOP' }).click();
+  await page.getByRole('tab', { name: 'Plot' }).click();
+  const list = page.getByRole('list', { name: 'Plot objects' });
+  await expect(list).toContainText('AP');
+  await expect(list).toContainText('Sun');
+});

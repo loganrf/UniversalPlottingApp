@@ -50,6 +50,38 @@ export function parseField(field: WizardField, text: FieldText): ParseResult {
       }
       return { ok: true, value: v };
     }
+    case 'signed': {
+      const t = text.a.trim().replace('−', '-');
+      const v = /^[+-]?\d+(\.\d+)?$/.test(t) ? Number(t) : NaN;
+      if (Number.isNaN(v) || (field.min !== undefined && v < field.min) || (field.max !== undefined && v > field.max)) {
+        return { ok: false, error: `Type a number from ${field.min ?? '−∞'} to ${field.max ?? '∞'}, with a sign if it is negative.` };
+      }
+      return { ok: true, value: v };
+    }
+    case 'date': {
+      const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(text.a.trim());
+      if (!m) return { ok: false, error: 'Type the date as YYYY-MM-DD, for example 2026-06-21.' };
+      const d = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])));
+      if (d.getUTCMonth() !== Number(m[2]) - 1 || Number(m[1]) < 2000 || Number(m[1]) > 2100) {
+        return { ok: false, error: 'Type a real date from 2000 to 2100.' };
+      }
+      return { ok: true, value: text.a.trim() };
+    }
+    case 'utc': {
+      const m = /^(\d{1,2}):(\d{2})(?::(\d{2}))?$/.exec(text.a.trim());
+      if (!m || Number(m[1]) > 23 || Number(m[2]) > 59 || Number(m[3] ?? 0) > 59) {
+        return { ok: false, error: 'Type the UT as HH:MM:SS, for example 14:32:05.' };
+      }
+      return { ok: true, value: `${m[1]!.padStart(2, '0')}:${m[2]}:${m[3] ?? '00'}` };
+    }
+    case 'angle': {
+      const m = /^(\d{1,2})(?:[°\s]+(\d{1,2}(?:\.\d+)?)['′]?)?$/.exec(text.a.trim());
+      const v = m ? Number(m[1]) + Number(m[2] ?? 0) / 60 : NaN;
+      if (!m || Number(m[2] ?? 0) >= 60 || v <= 0 || v >= 90) {
+        return { ok: false, error: 'Type the altitude in degrees and minutes, for example 35 12.4.' };
+      }
+      return { ok: true, value: v };
+    }
     case 'time': {
       const t = text.a.trim();
       return t !== '' && isValidTime(t) ? { ok: true, value: t } : { ok: false, error: 'Type the time as four digits, HHMM, from 0000 to 2359.' };
@@ -67,7 +99,9 @@ export function parseField(field: WizardField, text: FieldText): ParseResult {
 
 /** The text form of a value, to fill a field again. */
 export function toText(field: WizardField, value: FieldValue | undefined): FieldText {
-  if (value === undefined) return { a: field.kind === 'choice' ? (field.choices?.[0]?.value ?? '') : '', b: '' };
+  if (value === undefined) {
+    return { a: field.default ?? (field.kind === 'choice' ? (field.choices?.[0]?.value ?? '') : ''), b: '' };
+  }
   switch (field.kind) {
     case 'position': {
       const p = value as Position;
@@ -79,9 +113,24 @@ export function toText(field: WizardField, value: FieldValue | undefined): Field
       const e = value as number;
       return { a: e === 0 ? '0' : `${Math.abs(e)} ${e > 0 ? 'E' : 'W'}`, b: '' };
     }
+    case 'angle':
+      return { a: formatAngleDM(value as number), b: '' };
     default:
       return { a: String(value), b: '' };
   }
+}
+
+/** Degrees and decimal minutes, for example `35° 12.4′`. */
+export function formatAngleDM(v: number): string {
+  const sign = v < 0 ? '−' : '';
+  const a = Math.abs(v);
+  let d = Math.floor(a);
+  let m = Math.round((a - d) * 600) / 10;
+  if (m >= 60) {
+    d += 1;
+    m -= 60;
+  }
+  return `${sign}${d}° ${m.toFixed(1).padStart(4, '0')}′`;
 }
 
 /** Text to show an answered step. */
@@ -98,6 +147,10 @@ export function display(field: WizardField, value: FieldValue | undefined): stri
       return formatError(value as number);
     case 'choice':
       return field.choices?.find((c) => c.value === value)?.label ?? String(value);
+    case 'angle':
+      return formatAngleDM(value as number);
+    case 'signed':
+      return `${(value as number) > 0 ? '+' : ''}${value}${field.unit ? ` ${field.unit}` : ''}`;
     default:
       return `${value}${field.unit ? ` ${field.unit}` : ''}`;
   }

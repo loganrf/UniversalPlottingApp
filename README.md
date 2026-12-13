@@ -52,6 +52,11 @@ If Chromium is already on your computer, set `PW_CHROMIUM_PATH` to its path for 
 
 The `Release` workflow then runs the tests and pushes a multi-arch image (`linux/amd64`, `linux/arm64`) to `ghcr.io/loganrf/universalplottingapp` with the tags `0.2.0`, `0.2`, `0` and `latest`. A pre-release tag (for example `v0.3.0-rc.1`) does not get `latest`. The workflow stops if the tag and `package.json` do not agree.
 
+## Data sources
+
+- Sun, Moon and planets: [Astronomy Engine](https://github.com/cosinekitty/astronomy) (MIT).
+- Navigational stars: [HYG database](https://github.com/astronexus/HYG-Database) v4.1, from the Hipparcos catalog (ESA), licensed CC BY-SA 4.0. The app uses the positions and proper motions of 58 stars.
+
 ## License
 
 GPL-3.0. See [LICENSE](LICENSE).

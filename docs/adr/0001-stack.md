@@ -16,7 +16,7 @@ The spec (section 11.1) recommends a small TypeScript stack that builds to stati
 - Fonts come from the `@fontsource` packages. Vite bundles the `woff2` files into the build. The app loads nothing from a CDN (DES-12, DES-13).
 - `scripts/build-tokens.mjs` generates `src/ui/tokens.css` from `tokens/tokens.json` (a copy of the design system tokens) and `tokens/app-tokens.json` (app aliases, by reference only) (DES-10).
 - Vitest for unit tests. Playwright and axe for end-to-end and accessibility tests (TST-01 to TST-03).
-- Almanac: Astronomy Engine (MIT) is the plan for milestone M4 (Q3 recommendation). It is not installed yet.
+- Almanac: Astronomy Engine 2.1 (MIT), installed in milestone M4 (Q3 recommendation). The app calculates GHA and declination for the Sun, Moon and planets from it. Stars use the catalog in `src/core/celestial/stars.ts` (HYG v4.1 data from Hipparcos, CC BY-SA 4.0), with proper motion, precession, nutation and aberration applied. Unit tests compare the results with 192 PyEphem 4.2.1 values (`scripts/fixtures/make_almanac_fixtures.py`). Known gap: Jupiter and Saturn differ from PyEphem by up to 0.3′; all other bodies are within the CEL-20 limits.
 
 ## Consequences
 
