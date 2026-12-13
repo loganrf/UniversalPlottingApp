@@ -4,9 +4,15 @@
  */
 import { useEffect, useId, useState } from 'preact/hooks';
 import { SHEET_LAYOUT, formatDegreeLabel, meridianSpacing, type SheetSetup } from '../core/geo';
+import { Button } from '../ui/components';
 
 interface Props {
   setup: SheetSetup;
+  sheets: { id: string; label: string }[];
+  currentSheet: string;
+  selectedPoint: { lat: number; lon: number } | null;
+  onSwitchSheet(id: string): void;
+  onNewSheet(at: { lat: number; lon: number } | null): void;
   showConstruction: boolean;
   saveState: string;
   onChange(setup: SheetSetup): void;
@@ -86,7 +92,9 @@ function NumberField(props: {
   );
 }
 
-export function SheetPanel({ setup, showConstruction, saveState, onChange, onToggleConstruction }: Props) {
+export function SheetPanel(props: Props) {
+  const { setup, showConstruction, saveState, onChange, onToggleConstruction } = props;
+  const sheetSelectId = useId();
   const [draft, setDraft] = useState<Draft>(() => toDraft(setup));
 
   useEffect(() => setDraft(toDraft(setup)), [setup.midLat, setup.centralLon]);
@@ -135,6 +143,35 @@ export function SheetPanel({ setup, showConstruction, saveState, onChange, onTog
           <p class="t-small muted state-line" role="status" aria-live="polite">
             {saveState}
           </p>
+        </section>
+        <section>
+          <h3 class="t-label section-title">SHEETS · {props.sheets.length}</h3>
+          <div class="field">
+            <label class="t-label field-label" for={sheetSelectId}>
+              CURRENT SHEET
+            </label>
+            <select
+              id={sheetSelectId}
+              class="field-select t-ui"
+              value={props.currentSheet}
+              onChange={(e) => props.onSwitchSheet((e.currentTarget as HTMLSelectElement).value)}
+            >
+              {props.sheets.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.label}
+                </option>
+              ))}
+            </select>
+          </div>
+          <p class="t-small muted">
+            When the track goes off the sheet, start a new sheet. Select the last DR position or fix first: the new sheet is
+            centered on it, and the point is copied to it.
+          </p>
+          <div class="row-actions">
+            <Button onClick={() => props.onNewSheet(props.selectedPoint)}>
+              {props.selectedPoint ? 'New sheet at selected point' : 'New sheet'}
+            </Button>
+          </div>
         </section>
         <section>
           <h3 class="t-label section-title">SHEET FIGURES</h3>

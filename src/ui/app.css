@@ -842,11 +842,82 @@ ol {
   outline-offset: 2px;
 }
 
+/* Wizards ---------------------------------------------------------------- */
+
+.wizard {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.wizard-head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.wizard-steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--rule);
+}
+
+.wizard-row {
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--rule);
+}
+
+.wizard-row.is-current {
+  padding: var(--space-3);
+  outline: 2px solid var(--ink);
+  outline-offset: -2px;
+}
+
+.wizard-row-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--space-2);
+}
+
+.wizard-answer {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+}
+
+.wizard-step {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin-top: var(--space-2);
+}
+
+.paper-step {
+  padding-left: var(--space-3);
+  border-left: 3px solid var(--sea);
+}
+
+.wizard-result .section-title {
+  margin-top: var(--space-2);
+}
+
+.work-title {
+  margin-top: var(--space-6);
+}
+
 /* Tablet and phone ------------------------------------------------------- */
 
 @media (max-width: 1023px) {
   .app-header {
     padding: var(--space-2) var(--space-4);
+  }
+
+  /* On tablets and phones the panel fills the screen: put notices at the bottom. */
+  .notice-slot {
+    top: auto;
+    bottom: 88px;
   }
 
   .workspace {

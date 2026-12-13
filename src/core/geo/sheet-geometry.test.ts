@@ -63,3 +63,14 @@ describe('sheet geometry', () => {
     expect(SHEET_LAYOUT.obliqueScale.width * (1 - h / H)).toBeCloseTo(30, 10);
   });
 });
+
+describe('sheet plane sailing', () => {
+  it('agrees with the drawn line', async () => {
+    const { sheetDeadReckon, sheetRangeBearing } = await import('./sheet-geometry');
+    const s = { midLat: 47, centralLon: -122 };
+    const end = sheetDeadReckon(s, { lat: 47.2, lon: -122.3 }, 60, 25);
+    const rb = sheetRangeBearing(s, { lat: 47.2, lon: -122.3 }, end);
+    expect(rb.course).toBeCloseTo(60, 9);
+    expect(rb.distance).toBeCloseTo(25, 9);
+  });
+});

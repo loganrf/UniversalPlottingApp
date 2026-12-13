@@ -120,3 +120,33 @@ export function constructionPoints(setup: SheetSetup): { rosePoint: SheetPoint; 
 export function obliqueRowHeight(lat: number): number {
   return SHEET_LAYOUT.obliqueScale.height * (1 - Math.cos(Math.abs(lat) * DEG));
 }
+
+/**
+ * Dead reckoning on the sheet plane: the end of a line drawn on a true
+ * course for a distance, as on paper. Use it for plots, so that a line and
+ * its end point agree.
+ */
+export function sheetDeadReckon(
+  setup: SheetSetup,
+  start: { lat: number; lon: number },
+  course: number,
+  distance: number,
+): { lat: number; lon: number } {
+  const p = toSheet(setup, start.lat, start.lon);
+  return fromSheet(setup, { x: p.x + distance * Math.sin(course * DEG), y: p.y + distance * Math.cos(course * DEG) });
+}
+
+/** Distance and true course between two positions, measured on the sheet plane. */
+export function sheetRangeBearing(
+  setup: SheetSetup,
+  from: { lat: number; lon: number },
+  to: { lat: number; lon: number },
+): { course: number; distance: number } {
+  const a = toSheet(setup, from.lat, from.lon);
+  const b = toSheet(setup, to.lat, to.lon);
+  const dx = b.x - a.x;
+  const dy = b.y - a.y;
+  const distance = Math.hypot(dx, dy);
+  const c = (Math.atan2(dx, dy) / DEG + 360) % 360;
+  return { course: distance === 0 ? 0 : c, distance };
+}
