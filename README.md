@@ -8,3 +8,5 @@ This is an installable (via the "Add to desktop" or "Install as App") web app fo
 The application presents a familiar UPS interface that directly translates to pen and paper navigation while providing wizards/utilities to both support real navigation workflows and educate the user.
 
 Works on desktop, tablet, and phone.
+
+See [docs/SPEC.md](docs/SPEC.md) for the application specification.
