@@ -88,8 +88,8 @@ export const drTrack: WizardDef = {
     const end = sheetDeadReckon(setup, P(v, 'start'), N(v, 'course'), dist);
     return {
       lines: [
-        { label: 'TIME RUN', value: `${hours.toFixed(2)} h` },
-        { label: 'DISTANCE', value: `${dist.toFixed(1)} nm` },
+        { label: 'TIME RUN', value: `${hours.toFixed(2)} h`, check: { kind: 'number', value: hours, tol: 0.01, unit: 'h' } },
+        { label: 'DISTANCE', value: `${dist.toFixed(1)} nm`, check: { kind: 'number', value: dist, tol: 0.1, unit: 'nm' } },
         { label: `DR ${S(v, 't1')}`, value: pos(end) },
       ],
       work: [
@@ -155,8 +155,8 @@ export const findCurrent: WizardDef = {
     const drift = rb.distance / N(v, 'hours');
     return {
       lines: [
-        { label: 'SET', value: formatDirection(rb.course) },
-        { label: 'DRIFT', value: `${drift.toFixed(2)} kn` },
+        { label: 'SET', value: formatDirection(rb.course), check: { kind: 'direction', value: rb.course, tol: 2 } },
+        { label: 'DRIFT', value: `${drift.toFixed(2)} kn`, check: { kind: 'number', value: drift, tol: 0.1, unit: 'kn' } },
         { label: 'DISTANCE', value: `${rb.distance.toFixed(1)} nm` },
       ],
       work: [
@@ -196,11 +196,11 @@ export const compassConversion: WizardDef = {
       ? compassToTrue(N(v, 'value'), N(v, 'deviation'), N(v, 'variation'))
       : trueToCompass(N(v, 'value'), N(v, 'variation'), N(v, 'deviation'));
     const rows = [
-      { label: 'TRUE', value: formatDirection(r.true, 'T') },
+      { label: 'TRUE', value: formatDirection(r.true, 'T'), check: { kind: 'direction' as const, value: r.true, tol: 0.5 } },
       { label: 'VARIATION', value: formatError(r.variation) },
-      { label: 'MAGNETIC', value: formatDirection(r.magnetic, 'M') },
+      { label: 'MAGNETIC', value: formatDirection(r.magnetic, 'M'), check: { kind: 'direction' as const, value: r.magnetic, tol: 0.5 } },
       { label: 'DEVIATION', value: formatError(r.deviation) },
-      { label: 'COMPASS', value: formatDirection(r.compass, 'C') },
+      { label: 'COMPASS', value: formatDirection(r.compass, 'C'), check: { kind: 'direction' as const, value: r.compass, tol: 0.5 } },
     ];
     return {
       lines: rows,
@@ -397,9 +397,9 @@ export const bowAngle: WizardDef = {
     const special = bowSpecialCase(N(v, 'a1'), N(v, 'a2'));
     return {
       lines: [
-        { label: 'RUN', value: `${run.toFixed(2)} nm` },
-        { label: 'OFF AT SECOND BEARING', value: `${r.offAtSecond.toFixed(2)} nm` },
-        { label: 'OFF WHEN ABEAM', value: `${r.offAbeam.toFixed(2)} nm` },
+        { label: 'RUN', value: `${run.toFixed(2)} nm`, check: { kind: 'number', value: run, tol: 0.05, unit: 'nm' } },
+        { label: 'OFF AT SECOND BEARING', value: `${r.offAtSecond.toFixed(2)} nm`, check: { kind: 'number', value: r.offAtSecond, tol: 0.05, unit: 'nm' } },
+        { label: 'OFF WHEN ABEAM', value: `${r.offAbeam.toFixed(2)} nm`, check: { kind: 'number', value: r.offAbeam, tol: 0.05, unit: 'nm' } },
       ],
       work: [
         `Run between bearings: ${N(v, 'speed').toFixed(1)} kn × ${N(v, 'minutes')} min ÷ 60 = ${run.toFixed(2)} nm.`,

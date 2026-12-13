@@ -1,6 +1,7 @@
 /** Wizards for celestial navigation (spec 6.2). */
 import {
   PLANETS,
+  correctAltitude,
   STARS,
   almanac,
   bodyName,
@@ -15,7 +16,7 @@ import { formatDirection, formatLat, formatLon, sheetDeadReckon, type Position }
 import { advanceLop, elapsedHours, reciprocal } from '../core/nav';
 import { newId, type LineObject, type PointObject } from '../core/plot';
 import { formatAngleDM } from './engine';
-import type { Values, WizardDef, WizardField } from './types';
+import type { CheckSpec, Values, WizardDef, WizardField, WorkFormRow } from './types';
 
 const src = { tool: 'wizard', mode: 'exact' as const };
 const pos = (p: Position) => `${formatLat(p.lat)}  ${formatLon(p.lon)}`;
@@ -26,6 +27,7 @@ const N = (v: Values, k: string) => v[k] as number;
 const S = (v: Values, k: string) => v[k] as string;
 
 const utcDate = (v: Values) => new Date(`${S(v, 'date')}T${S(v, 'ut')}Z`);
+const ang = (value: number, tol: number): CheckSpec => ({ kind: 'angle', value, tol });
 const hhmm = (v: Values) => S(v, 'ut').slice(0, 5).replace(':', '');
 
 export const BODY_CHOICES = [
@@ -106,7 +108,80 @@ function correctionWork(r: ReturnType<typeof reduceSight>): string[] {
   ];
 }
 
+const has = (v: Values, ...ids: string[]) => ids.every((id) => v[id] !== undefined);
+const dm = (deg: number, pos: string, neg: string) => `${formatAngleDM(Math.abs(deg))} ${deg >= 0 ? pos : neg}`;
+
+/**
+ * The sight reduction work form (EDU-03). The layout follows the usual
+ * form for Pub. 229 or Pub. 249: the time, the altitude corrections, the
+ * almanac, the AP and LHA, and the reduction. Each block fills when its
+ * inputs are known.
+ */
+export function sightWorkForm(v: Values): WorkFormRow[] {
+  const body = v.body as BodyId | undefined;
+  const isStar = body?.startsWith('star:') ?? false;
+  const limb = (body === 'sun' || body === 'moon' ? S(v, 'limb') : 'center') as Limb;
+  const alm = has(v, 'body', 'date', 'ut') ? almanac(body!, utcDate(v)) : null;
+  const alt =
+    alm && has(v, 'hs', 'ic', 'eye', 'temp', 'pressure')
+      ? correctAltitude(
+          { hs: N(v, 'hs'), icMin: N(v, 'ic'), eyeM: N(v, 'eye'), limb, tempC: N(v, 'temp'), pressureHpa: N(v, 'pressure') },
+          alm,
+          body === 'moon',
+        )
+      : null;
+  const r =
+    alt && has(v, 'dr', 'ap')
+      ? reduceSight({
+          body: body!,
+          date: utcDate(v),
+          hs: N(v, 'hs'),
+          icMin: N(v, 'ic'),
+          eyeM: N(v, 'eye'),
+          limb,
+          tempC: N(v, 'temp'),
+          pressureHpa: N(v, 'pressure'),
+          drLat: P(v, 'dr').lat,
+          drLon: P(v, 'dr').lon,
+          useDr: S(v, 'ap') === 'dr',
+        })
+      : null;
+  const fmt = (m: number | undefined) => (m === undefined ? undefined : sgn(m));
+  return [
+    { section: 'TIME', label: 'Body', value: body ? bodyName(body) + (limb !== 'center' ? ` (${limb} limb)` : '') : undefined },
+    { label: 'Date', value: v.date as string | undefined },
+    { label: 'DR Lat', value: v.dr ? formatLat(P(v, 'dr').lat) : undefined },
+    { label: 'DR Lon', value: v.dr ? formatLon(P(v, 'dr').lon) : undefined },
+    { label: 'UT', value: v.ut as string | undefined },
+    { section: 'ALTITUDE', label: 'Hs', value: v.hs !== undefined ? formatAngleDM(N(v, 'hs')) : undefined },
+    { label: 'IC', value: v.ic !== undefined ? sgn(N(v, 'ic')) : undefined },
+    { label: 'Dip', value: alt ? fmt(alt.dipMin) : undefined },
+    { label: 'Ha', value: alt ? formatAngleDM(alt.ha) : undefined },
+    { label: 'Refraction', value: alt ? fmt(alt.refractionMin) : undefined },
+    { label: 'SD', value: alt ? (alt.sdMin ? fmt(alt.sdMin) : '—') : undefined },
+    { label: 'Parallax', value: alt ? (alt.parallaxMin > 0.05 ? fmt(alt.parallaxMin) : '—') : undefined },
+    { label: 'Ho', value: alt ? formatAngleDM(alt.ho) : undefined },
+    { section: 'ALMANAC', label: isStar ? 'GHA Aries' : 'GHA', value: alm ? formatAngleDM(isStar ? (alm.gha - (alm.sha ?? 0) + 360) % 360 : alm.gha) : undefined },
+    ...(isStar
+      ? [
+          { label: 'SHA', value: alm ? formatAngleDM(alm.sha ?? 0) : undefined },
+          { label: 'GHA star', value: alm ? formatAngleDM(alm.gha) : undefined },
+        ]
+      : []),
+    { label: 'Dec', value: alm ? dm(alm.dec, 'N', 'S') : undefined },
+    ...(alm && !isStar ? [{ label: 'HP', value: `${alm.hp.toFixed(1)}′` }] : []),
+    { section: 'AP AND LHA', label: 'AP Lon', value: r ? formatLon(r.ap.lon) : undefined },
+    { label: 'LHA', value: r ? formatAngleDM(r.lha) : undefined },
+    { label: 'AP Lat', value: r ? formatLat(r.ap.lat) : undefined },
+    { section: 'REDUCTION', label: 'Hc', value: r ? formatAngleDM(r.hc) : undefined },
+    { label: 'Ho', value: r ? formatAngleDM(r.alt.ho) : undefined },
+    { label: 'Intercept a', value: r ? `${Math.abs(r.interceptMin).toFixed(1)} nm ${r.interceptMin >= 0 ? 'T' : 'A'}` : undefined },
+    { label: 'Zn', value: r ? formatDirection(r.zn) : undefined },
+  ];
+}
+
 export const sightReduction: WizardDef = {
+  workForm: sightWorkForm,
   id: 'sight',
   title: 'Reduce a sight',
   refs: 'CEL-01 to CEL-06',
@@ -192,14 +267,14 @@ export const sightReduction: WizardDef = {
     };
     return {
       lines: [
-        { label: 'GHA', value: formatAngleDM(r.alm.gha) },
-        { label: 'DEC', value: `${formatAngleDM(Math.abs(r.alm.dec))} ${r.alm.dec >= 0 ? 'N' : 'S'}` },
+        { label: 'GHA', value: formatAngleDM(r.alm.gha), check: ang(r.alm.gha, 0.2) },
+        { label: 'DEC', value: `${formatAngleDM(Math.abs(r.alm.dec))} ${r.alm.dec >= 0 ? 'N' : 'S'}`, check: ang(Math.abs(r.alm.dec), 0.2) },
         { label: 'AP', value: pos(r.ap) },
-        { label: 'LHA', value: formatAngleDM(r.lha) },
-        { label: 'HO', value: formatAngleDM(r.alt.ho) },
-        { label: 'HC', value: formatAngleDM(r.hc) },
-        { label: 'ZN', value: formatDirection(r.zn) },
-        { label: 'INTERCEPT', value: `${a.toFixed(1)} nm ${toward ? 'toward' : 'away'}` },
+        { label: 'LHA', value: formatAngleDM(r.lha), check: ang(r.lha, 0.2) },
+        { label: 'HO', value: formatAngleDM(r.alt.ho), check: ang(r.alt.ho, 0.3) },
+        { label: 'HC', value: formatAngleDM(r.hc), check: ang(r.hc, 1) },
+        { label: 'ZN', value: formatDirection(r.zn), check: { kind: 'direction', value: r.zn, tol: 1 } },
+        { label: 'INTERCEPT', value: `${a.toFixed(1)} nm ${toward ? 'toward' : 'away'}`, check: { kind: 'number', value: a, tol: 1, unit: 'nm' } },
       ],
       work: [
         ...correctionWork(r),
@@ -272,10 +347,10 @@ export const noonSight: WizardDef = {
     const start = sheetDeadReckon(setup, at, 270, 10);
     return {
       lines: [
-        { label: 'HO', value: formatAngleDM(r.alt.ho) },
-        { label: 'DEC', value: `${formatAngleDM(Math.abs(r.alm.dec))} ${r.alm.dec >= 0 ? 'N' : 'S'}` },
-        { label: 'ZENITH DISTANCE', value: formatAngleDM(90 - r.alt.ho) },
-        { label: 'LATITUDE', value: formatLat(lat) },
+        { label: 'HO', value: formatAngleDM(r.alt.ho), check: ang(r.alt.ho, 0.3) },
+        { label: 'DEC', value: `${formatAngleDM(Math.abs(r.alm.dec))} ${r.alm.dec >= 0 ? 'N' : 'S'}`, check: ang(Math.abs(r.alm.dec), 0.2) },
+        { label: 'ZENITH DISTANCE', value: formatAngleDM(90 - r.alt.ho), check: ang(90 - r.alt.ho, 0.3) },
+        { label: 'LATITUDE', value: formatLat(lat), check: ang(Math.abs(lat), 0.5) },
       ],
       work: [
         ...correctionWork(r),
@@ -316,9 +391,9 @@ export const polarisSight: WizardDef = {
     const start = sheetDeadReckon(setup, { lat: p.lat, lon: P(v, 'dr').lon }, 270, 10);
     return {
       lines: [
-        { label: 'HO', value: formatAngleDM(r.alt.ho) },
-        { label: 'LHA POLARIS', value: formatAngleDM(p.lha) },
-        { label: 'LATITUDE', value: formatLat(p.lat) },
+        { label: 'HO', value: formatAngleDM(r.alt.ho), check: ang(r.alt.ho, 0.3) },
+        { label: 'LHA POLARIS', value: formatAngleDM(p.lha), check: ang(p.lha, 0.3) },
+        { label: 'LATITUDE', value: formatLat(p.lat), check: ang(Math.abs(p.lat), 1) },
       ],
       work: [
         ...correctionWork(r),
@@ -357,7 +432,7 @@ export const lanTime: WizardDef = {
     const dec = almanac('sun', r.time).dec;
     return {
       lines: [
-        { label: 'LAN · UT', value: t },
+        { label: 'LAN · UT', value: t, check: { kind: 'utc', value: (r.time.getTime() / 1000) % 86400, tol: 60, unit: 's' } },
         { label: 'LONGITUDE AT LAN', value: formatLon(r.lon) },
         { label: 'SUN DEC AT LAN', value: `${formatAngleDM(Math.abs(dec))} ${dec >= 0 ? 'N' : 'S'}` },
       ],

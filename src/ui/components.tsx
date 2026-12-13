@@ -11,11 +11,13 @@ export function Button(props: {
   icon?: IconName;
   onClick?: () => void;
   type?: 'button' | 'submit';
+  /** Accessible name, when the visible text needs more context. */
+  'aria-label'?: string;
   children: ComponentChildren;
 }) {
   const { variant = 'secondary', compact, icon, onClick, type = 'button', children } = props;
   return (
-    <button type={type} class={`btn btn-${variant}${compact ? ' btn-compact' : ''}`} onClick={onClick}>
+    <button type={type} class={`btn btn-${variant}${compact ? ' btn-compact' : ''}`} onClick={onClick} aria-label={props['aria-label']}>
       {icon && <Icon name={icon} size={20} />}
       <span>{children}</span>
     </button>

@@ -26,9 +26,32 @@ export interface WizardField {
 export type FieldValue = Position | number | string;
 export type Values = Record<string, FieldValue | undefined>;
 
+/**
+ * How to check a value that the user calculates (EDU-04).
+ * angle: degrees, typed as "35 12.4"; the difference shows in minutes.
+ * direction: degrees true. number: a plain number with `unit`.
+ * utc: seconds of the day, typed as HH:MM:SS.
+ */
+export interface CheckSpec {
+  kind: 'angle' | 'direction' | 'number' | 'utc';
+  value: number;
+  /** The largest difference that is correct: minutes for 'angle', else the unit of the value. */
+  tol: number;
+  unit?: string;
+}
+
 export interface ResultLine {
   label: string;
   value: string;
+  check?: CheckSpec;
+}
+
+/** One line of a paper work form (EDU-03). No value: not filled yet. */
+export interface WorkFormRow {
+  label: string;
+  value?: string;
+  /** Start a new block of the form, for example ALMANAC. */
+  section?: string;
 }
 
 export interface WizardResult {
@@ -57,4 +80,6 @@ export interface WizardDef {
   group?: string;
   fields(values: Values): WizardField[];
   compute(values: Values, ctx: WizardContext): WizardResult;
+  /** The paper work form, filled from the values so far (EDU-03). */
+  workForm?(values: Values): WorkFormRow[];
 }

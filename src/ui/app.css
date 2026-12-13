@@ -971,3 +971,100 @@ ol {
     grid-template-columns: 1fr;
   }
 }
+
+/* M5: learning (EDU-03 to EDU-06) */
+.term {
+  display: inline;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-bottom: 1px dotted var(--ink-muted);
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: help;
+}
+
+.term:hover {
+  border-bottom-style: solid;
+}
+
+.work-form table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.work-form th,
+.work-form td {
+  padding: var(--space-1) var(--space-2);
+  border-bottom: 1px solid var(--rule);
+  text-align: left;
+  font-weight: normal;
+}
+
+.work-form td {
+  text-align: right;
+}
+
+.work-form-section th {
+  padding-top: var(--space-3);
+  border-bottom: 1px solid var(--rule-strong);
+  color: var(--ink-muted);
+}
+
+.work-form tr.is-empty td {
+  color: var(--ink-muted);
+}
+
+.check-form {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.check-line {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.check-mark {
+  display: flex;
+  gap: var(--space-2);
+  align-items: baseline;
+  margin: 0;
+  padding-left: var(--space-2);
+  border-left: 4px solid var(--alert-alarm);
+  color: var(--ink);
+}
+
+.check-mark.is-correct {
+  border-left-color: var(--alert-normal);
+}
+
+.example {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3) 0;
+  border-bottom: 1px solid var(--rule);
+}
+
+.example p {
+  margin: 0;
+}
+
+.glossary {
+  margin: 0;
+}
+
+.glossary-entry {
+  padding: var(--space-2);
+  border-bottom: 1px solid var(--rule);
+}
+
+.glossary-entry.is-focus {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+
+.glossary-entry dd {
+  margin: var(--space-1) 0 0;
+}
