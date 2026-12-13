@@ -1,7 +1,6 @@
 /**
- * User settings, kept in localStorage. Voyage data goes to IndexedDB in a
- * later milestone (DAT-02); this file holds only view settings and the
- * current sheet setup.
+ * User settings, kept in localStorage. Voyage data is in IndexedDB
+ * (src/storage). `sheet` is the setup for a new voyage only.
  */
 import type { AngleFormat, SheetSetup } from '../core/geo';
 
@@ -23,6 +22,8 @@ export interface Settings {
   angleFormat: AngleFormat;
   sheet: SheetSetup;
   showConstruction: boolean;
+  /** UI-01: a stylus draws and a finger pans. When true, a finger draws too. */
+  fingerDraws: boolean;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -30,6 +31,7 @@ export const DEFAULT_SETTINGS: Settings = {
   angleFormat: 'dm',
   sheet: { midLat: 47, centralLon: -122 },
   showConstruction: false,
+  fingerDraws: false,
 };
 
 const KEY = 'ups.settings.v1';

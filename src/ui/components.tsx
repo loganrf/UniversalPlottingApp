@@ -51,11 +51,12 @@ export function SegmentedControl<T extends string>(props: {
   name: string;
   options: { value: T; label: string }[];
   value: T;
+  compact?: boolean;
   onChange(v: T): void;
 }) {
-  const { legend, name, options, value, onChange } = props;
+  const { legend, name, options, value, onChange, compact } = props;
   return (
-    <fieldset class="segmented">
+    <fieldset class={`segmented${compact ? ' segmented-compact' : ''}`}>
       <legend class="t-label field-label">{legend}</legend>
       <div class="segmented-row">
         {options.map((o) => (
