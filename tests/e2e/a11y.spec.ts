@@ -52,5 +52,6 @@ test('works with the keyboard only (UI-03)', async ({ page }, info) => {
   await page.keyboard.press('Enter');
   // The wizard opens, and the focus is in it.
   await expect(page.locator('.wizard')).toBeVisible();
-  expect(await page.evaluate(() => !!document.activeElement?.closest('.wizard'))).toBe(true);
+  // The wizard moves the focus after it renders, so wait for it.
+  await expect.poll(() => page.evaluate(() => !!document.activeElement?.closest('.wizard'))).toBe(true);
 });
