@@ -12,8 +12,8 @@
     "build": "npm run tokens && tsc --noEmit && vite build",
     "preview": "vite preview --port 8080",
     "typecheck": "npm run tokens && tsc --noEmit",
-    "lint": "eslint .",
-    "test": "vitest run",
+    "lint": "npm run tokens && eslint .",
+    "test": "npm run tokens && vitest run",
     "test:e2e": "playwright test"
   },
   "dependencies": {
