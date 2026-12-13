@@ -85,7 +85,7 @@ The paper method draws the meridians from the mid-latitude. The app must do the 
 ### 4.3 Rendering
 
 - `PLT-20` Draw the sheet as SVG. SVG stays sharp at all zoom levels and prints cleanly.
-- `PLT-21` The sheet is a white "printed stock" surface in every theme, in a 1px `rule` frame (SiGe rule for printed previews). Night theme changes the app frame, not the sheet. See Q1 for night use at sea.
+- `PLT-21` The sheet is a white "printed stock" surface in every theme, in a 1px `rule` frame (SiGe rule for printed previews). Night theme changes the app frame, not the sheet. Helm theme changes the app frame and the sheet to the Helm palette (see Q1).
 - `PLT-22` Pan with one finger or drag, and zoom with pinch, wheel, or the zoom controls. Zoom range: full sheet to 0.1′ of latitude per 10 mm of screen.
 - `PLT-23` The cursor readout shows the latitude and longitude under the pointer, in `data` style, for example `47° 41.2′ N  122° 18.7′ W`.
 
@@ -206,7 +206,7 @@ The app uses the SiGe design system, "Application UI" rules. It does **not** use
 ### 10.2 Tokens
 
 - `DES-10` Copy `tokens.json` from the SiGe design system into the repository. Generate CSS custom properties from it at build time. Do not type token values into stylesheets by hand.
-- `DES-11` Themes: Paper and Night. The default follows the system setting. A SegmentedControl in Settings offers System, Paper, and Night. Set `data-theme` on `<html>`.
+- `DES-11` Themes: Paper, Night, and Helm (red night). The default follows the system setting (Paper or Night). A SegmentedControl in Settings offers System, Paper, Night, and Helm. Set `data-theme` on `<html>`. Helm is an approved exception to the SiGe app rule (Q1).
 - `DES-12` Fonts: Archivo (`sans`) and IBM Plex Mono (`mono`). Bundle the `woff2` files in the image. Do not load fonts from Google Fonts at run time.
 - `DES-13` Load nothing from a CDN at run time. This is also a requirement for offline use.
 
@@ -316,7 +316,7 @@ The `core` modules must have no browser dependency. They must run in Node for te
 
 | ID | Question | Recommendation |
 | --- | --- | --- |
-| Q1 | Night use at sea. SiGe reserves the red "Helm" theme for device screens, and app UI must not offer it. But a navigator at a chart table at night needs to keep dark-adapted eyes. | Allow Helm as a third, opt-in theme for this app only, as an exception to the SiGe rule. The sheet then also turns to the Helm palette. Decision needed from the owner. |
+| Q1 | Night use at sea. SiGe reserves the red "Helm" theme for device screens, and app UI must not offer it. But a navigator at a chart table at night needs to keep dark-adapted eyes. | **Decided (2026-12-13):** the owner permits Helm. Helm is a third, opt-in theme for this app only, as an exception to the SiGe rule. The sheet also turns to the Helm palette. |
 | Q2 | UI framework: Preact or Svelte. | Preact. It is small and it is close to the React-style components in the design system previews. |
 | Q3 | Almanac source: library or own code. | Use Astronomy Engine (MIT). Verify it against the Nautical Almanac in tests (`CEL-20`). |
 | Q4 | GPS input. The browser Geolocation API could give a position for a check. | Leave out of version 1. Add later as an optional "check against GPS" feature, off by default. |

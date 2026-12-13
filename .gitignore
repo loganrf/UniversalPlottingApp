@@ -1,0 +1,9 @@
+node_modules/
+dist/
+dev-dist/
+test-results/
+playwright-report/
+src/ui/tokens.css
+src/ui/theme-colors.json
+*.log
+.DS_Store

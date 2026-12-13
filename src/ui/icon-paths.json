@@ -1,0 +1,19 @@
+{
+ "settings": "<path d=\"M9.54 5.23L10.63 4.93L10.47 2.32L13.53 2.32L13.37 4.93L14.46 5.23L16.63 6.48L17.43 7.28L19.62 5.83L21.15 8.49L18.81 9.66L19.09 10.75L19.09 13.25L18.81 14.34L21.15 15.51L19.62 18.17L17.43 16.72L16.63 17.52L14.46 18.77L13.37 19.07L13.53 21.68L10.47 21.68L10.63 19.07L9.54 18.77L7.37 17.52L6.57 16.72L4.38 18.17L2.85 15.51L5.19 14.34L4.91 13.25L4.91 10.75L5.19 9.66L2.85 8.49L4.38 5.83L6.57 7.28L7.37 6.48Z\"/><circle cx=\"12\" cy=\"12\" r=\"3\"/>",
+ "info": "<circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"M12 10.5L12 17\"/><circle cx=\"12\" cy=\"7.3\" r=\"1.3\" fill=\"currentColor\" stroke=\"none\"/>",
+ "menu": "<path d=\"M3 6L21 6\"/><path d=\"M3 12L21 12\"/><path d=\"M3 18L21 18\"/>",
+ "close": "<path d=\"M5 5L19 19\"/><path d=\"M19 5L5 19\"/>",
+ "plus": "<path d=\"M12 4L12 20\"/><path d=\"M4 12L20 12\"/>",
+ "minus": "<path d=\"M4 12L20 12\"/>",
+ "zoom-in": "<circle cx=\"10\" cy=\"10\" r=\"6.5\"/><path d=\"M14.6 14.6L21 21\"/><path d=\"M7 10L13 10\"/><path d=\"M10 7L10 13\"/>",
+ "zoom-out": "<circle cx=\"10\" cy=\"10\" r=\"6.5\"/><path d=\"M14.6 14.6L21 21\"/><path d=\"M7 10L13 10\"/>",
+ "position": "<circle cx=\"12\" cy=\"12\" r=\"7\"/><path d=\"M12 2L12 6\"/><path d=\"M12 18L12 22\"/><path d=\"M2 12L6 12\"/><path d=\"M18 12L22 12\"/><circle cx=\"12\" cy=\"12\" r=\"2\" fill=\"currentColor\" stroke=\"none\"/>",
+ "expand": "<path d=\"M3 9L3 3L9 3\"/><path d=\"M15 3L21 3L21 9\"/><path d=\"M21 15L21 21L15 21\"/><path d=\"M9 21L3 21L3 15\"/>",
+ "help": "<circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"M9.3 9.6A2.7 2.7 0 1 1 13.3 12C12.5 12.5 12 13.1 12 14V14.5\"/><circle cx=\"12\" cy=\"17.2\" r=\"1.3\" fill=\"currentColor\" stroke=\"none\"/>",
+ "chart": "<path d=\"M3 5L9 3L15 5L21 3L21 19L15 21L9 19L3 21Z\"/><path d=\"M9 3L9 19\"/><path d=\"M15 5L15 21\"/>",
+ "ruler": "<rect x=\"3\" y=\"7\" width=\"18\" height=\"10\"></rect><path d=\"M8 7L8 10\"></path><path d=\"M12 7L12 12\"></path><path d=\"M16 7L16 10\"></path>",
+ "download": "<path d=\"M12 3L12 15\"/><path d=\"M7 10L12 15L17 10\"/><path d=\"M4 16L4 20L20 20L20 16\"/>",
+ "check": "<path d=\"M4 12.5L9.5 18L20 6.5\"/>",
+ "chevron-down": "<path d=\"M6 9L12 15L18 9\"/>",
+ "mode-night": "<path d=\"M20 14.6A8.6 8.6 0 1 1 9.4 4A6.8 6.8 0 0 0 20 14.6Z\"/>"
+}
