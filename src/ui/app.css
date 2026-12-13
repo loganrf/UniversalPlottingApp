@@ -650,6 +650,7 @@ ol {
 }
 
 .tool-options > p {
+  flex: 1 1 200px;
   align-self: center;
   min-width: 200px;
 }
@@ -969,6 +970,13 @@ ol {
 
   .field-grid.two {
     grid-template-columns: 1fr;
+  }
+
+  /* On a phone the hint text wraps in the space next to the options. */
+  .tool-options > p {
+    min-width: 140px;
+    font-size: var(--type-small-size);
+    line-height: var(--type-small-line);
   }
 }
 

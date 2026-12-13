@@ -22,8 +22,13 @@ export interface Settings {
   angleFormat: AngleFormat;
   sheet: SheetSetup;
   showConstruction: boolean;
-  /** UI-01: a stylus draws and a finger pans. When true, a finger draws too. */
-  fingerDraws: boolean;
+  /**
+   * UI-01: with a drawing tool, a mouse, a stylus and a finger draw. When true,
+   * a finger pans and only a mouse or a stylus draws. Two fingers always pan and zoom.
+   * Version 1.0.1 and earlier kept `fingerDraws` (default false). It is not read,
+   * so that a finger draws on a phone with no stylus.
+   */
+  fingerPans: boolean;
   /** EDU-02: show the paper method with each step. */
   learning: boolean;
 }
@@ -33,7 +38,7 @@ export const DEFAULT_SETTINGS: Settings = {
   angleFormat: 'dm',
   sheet: { midLat: 47, centralLon: -122 },
   showConstruction: false,
-  fingerDraws: false,
+  fingerPans: false,
   learning: true,
 };
 

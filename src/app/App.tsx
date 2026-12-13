@@ -381,7 +381,7 @@ export function App() {
             onPointerPosition={setCursor}
             onScaleChange={setScale}
             drawing={tool !== 'pan'}
-            fingerDraws={settings.fingerDraws}
+            fingerPans={settings.fingerPans}
             onDraw={tools.onDraw}
             onTap={tools.onTap}
             renderOverlay={tools.renderOverlay}
@@ -520,13 +520,16 @@ export function App() {
           legend="FINGER ON THE SHEET"
           name="finger"
           options={[
-            { value: 'pan', label: 'Pans' },
             { value: 'draw', label: 'Draws' },
+            { value: 'pan', label: 'Pans' },
           ]}
-          value={settings.fingerDraws ? 'draw' : 'pan'}
-          onChange={(v) => change({ fingerDraws: v === 'draw' })}
+          value={settings.fingerPans ? 'pan' : 'draw'}
+          onChange={(v) => change({ fingerPans: v === 'pan' })}
         />
-        <p class="t-small muted">A mouse or a stylus draws with the current tool. Two fingers always pan and zoom.</p>
+        <p class="t-small muted">
+          A mouse or a stylus always draws with the current tool. Two fingers always pan and zoom. Select Pans if you use a stylus and
+          want one finger to pan.
+        </p>
         <SegmentedControl
           legend="LEARNING MODE"
           name="learning"

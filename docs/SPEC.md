@@ -181,7 +181,7 @@ Accuracy:
 | 600–1023 px (tablet) | The sheet fills the screen. Tools are in a side toolbar. Wizards open as a full page or a side panel, by orientation. |
 | ≥ 1024 px (desktop) | Header, tool bar, sheet, and a SidePanel on the right for wizards and object details. |
 
-- `UI-01` Support mouse, touch, and stylus with Pointer Events. A stylus draws; a finger pans. The user can change this.
+- `UI-01` Support mouse, touch, and stylus with Pointer Events. With a drawing tool, a mouse, a stylus, and one finger draw; two fingers pan and zoom. The user can set one finger to pan.
 - `UI-02` Touch targets are 44 px or larger on phones and tablets. (SiGe kiosk rules ask for 48 px on fixed touch screens. Use 48 px where the layout allows.)
 - `UI-03` Keyboard shortcuts for all tools on desktop. Every control works with the keyboard.
 - `UI-04` Accessibility: WCAG 2.2 AA for all app chrome. Wizards and readouts must work with a screen reader. The plot itself is visual, but each object has a text description in the object list.

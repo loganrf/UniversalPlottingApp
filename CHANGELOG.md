@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.0.2
+
+### Fixes
+
+- Touch: with a drawing tool, one finger now draws and places markers. Before, a finger only panned the sheet unless you changed a setting. Two fingers pan and zoom. Settings > Finger on the sheet > Pans gives the old stylus-only drawing.
+- Sheet margins: the oblique longitude scale, its labels and its caption are now inside the sheet frame.
+- Pan limits: you can no longer pan the sheet away from the view. When you zoom in, the view stays on the sheet plus a small margin. Before, the sheet edge could go to the center of the screen.
+- Phone: the tool hint text wraps next to the tool options.
+
 ## 1.0.1
 
 ### Fixes

@@ -37,10 +37,10 @@ export interface SheetProps {
   showConstruction: boolean;
   onPointerPosition(pos: { lat: number; lon: number } | null): void;
   onScaleChange?(scale: number): void;
-  /** True when a drawing tool is active. Then a mouse or stylus draws (UI-01). */
+  /** True when a drawing tool is active. Then a mouse, a stylus or one finger draws (UI-01). */
   drawing?: boolean;
-  /** True when a finger draws too. When false, a finger pans. */
-  fingerDraws?: boolean;
+  /** True when one finger pans also with a drawing tool. Then only a mouse or a stylus draws. */
+  fingerPans?: boolean;
   onDraw?(e: DrawEvent): void;
   /** A tap or click with no drag, when no tool draws. */
   onTap?(p: SheetPoint, scale: number): void;
@@ -54,7 +54,7 @@ const ZOOM_STEP = 1.5;
 const KEY_PAN_PX = 60;
 
 export const Sheet = forwardRef<SheetHandle, SheetProps>(function Sheet(
-  { setup, showConstruction, onPointerPosition, onScaleChange, drawing, fingerDraws, onDraw, onTap, renderOverlay },
+  { setup, showConstruction, onPointerPosition, onScaleChange, drawing, fingerPans, onDraw, onTap, renderOverlay },
   ref,
 ) {
   const drawPointer = useRef<number | null>(null);
@@ -116,7 +116,7 @@ export const Sheet = forwardRef<SheetHandle, SheetProps>(function Sheet(
     (e.currentTarget as Element).setPointerCapture(e.pointerId);
     const p = local(e);
     reportPosition(p);
-    const canDraw = drawing && (e.pointerType !== 'touch' || fingerDraws);
+    const canDraw = drawing && (e.pointerType !== 'touch' || !fingerPans);
     if (canDraw && pointers.current.size === 0 && drawPointer.current === null) {
       drawPointer.current = e.pointerId;
       draw('down', p);
