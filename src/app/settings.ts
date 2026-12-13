@@ -24,6 +24,8 @@ export interface Settings {
   showConstruction: boolean;
   /** UI-01: a stylus draws and a finger pans. When true, a finger draws too. */
   fingerDraws: boolean;
+  /** EDU-02: show the paper method with each step. */
+  learning: boolean;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -32,6 +34,7 @@ export const DEFAULT_SETTINGS: Settings = {
   sheet: { midLat: 47, centralLon: -122 },
   showConstruction: false,
   fingerDraws: false,
+  learning: true,
 };
 
 const KEY = 'ups.settings.v1';

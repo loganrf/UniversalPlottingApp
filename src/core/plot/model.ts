@@ -105,3 +105,13 @@ export function isValidTime(t: string): boolean {
   if (!/^\d{4}$/.test(t)) return false;
   return Number(t.slice(0, 2)) < 24 && Number(t.slice(2)) < 60;
 }
+
+/** Start a new sheet and make it the current sheet (PLT-16). */
+export function addSheet(v: Voyage, setup: SheetSetup, objects: PlotObject[] = []): Voyage {
+  const sheet: SheetDoc = { id: newId('s'), setup, objects };
+  return { ...v, sheets: [...v.sheets, sheet], currentSheet: sheet.id };
+}
+
+export function switchSheet(v: Voyage, id: string): Voyage {
+  return v.sheets.some((s) => s.id === id) ? { ...v, currentSheet: id } : v;
+}

@@ -2,7 +2,10 @@ import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
 import { registerSW } from 'virtual:pwa-register';
 import { formatDegreeLabel, formatLat, formatLon, type SheetSetup } from '../core/geo';
 import {
+  addObject,
+  addSheet,
   currentSheet,
+  switchSheet,
   exportVoyage,
   importVoyage,
   initHistory,
@@ -25,6 +28,8 @@ import { DEFAULT_OPTIONS, TOOLS, type ToolId, type ToolOptions } from '../tools/
 import { useTools } from '../tools/useTools';
 import { Button, Dialog, IconButton, Notice, Readout, SegmentedControl } from '../ui/components';
 import themeColors from '../ui/theme-colors.json';
+import { PILOTING_WIZARDS } from '../wizards/piloting-wizards';
+import { WizardPanel } from '../wizards/WizardPanel';
 import { PlotPanel } from './PlotPanel';
 import { SheetPanel } from './SheetPanel';
 import { ToolOptionsBar } from './ToolOptionsBar';
@@ -55,7 +60,9 @@ interface NoticeState {
   action?: { label: string; onClick(): void };
 }
 
-type PanelTab = 'plot' | 'sheet';
+type PanelTab = 'plot' | 'wizards' | 'sheet';
+
+const TAB_LABELS: Record<PanelTab, string> = { plot: 'Plot', wizards: 'Wizards', sheet: 'Sheet setup' };
 
 export function App() {
   const [settings, setSettings] = useState<Settings>(loadSettings);
@@ -143,9 +150,7 @@ export function App() {
 
   const select = useCallback((id: string | null) => {
     setSelectedId(id);
-    if (id) {
-      setTab('plot');
-    }
+    if (id) setTab((t) => (t === 'wizards' ? t : 'plot'));
   }, []);
 
   const erase = (id: string) => {
@@ -224,6 +229,23 @@ export function App() {
 
   const showPanel = wide || panelOpen;
   const updateObject = (o: PlotObject) => commitSheet(replaceObject(sheet, o));
+  const selected = sheet.objects.find((o) => o.id === selectedId) ?? null;
+  const selectedPosition =
+    selected?.type === 'point' ? selected.pos : selected?.type === 'circle' ? selected.center : selected?.type === 'line' ? selected.start : null;
+
+  const plotWizard = (objects: PlotObject[]) => {
+    commitSheet(objects.reduce((s, o) => addObject(s, o), sheet));
+    setSelectedId(objects[objects.length - 1]?.id ?? null);
+  };
+
+  // PLT-16: continue the track on a new sheet.
+  const newSheet = (at: { lat: number; lon: number } | null) => {
+    const setup = at ? { midLat: Math.round(at.lat), centralLon: Math.round(at.lon) } : sheet.setup;
+    const carry = at && selected?.type === 'point' ? [{ ...selected }] : [];
+    setHistory((h) => push(h, addSheet(h.present, setup, carry)));
+    setSelectedId(null);
+    setNotice({ level: 'done', message: 'A new sheet is started.', action: { label: 'Undo', onClick: () => (doUndo(), setNotice(null)) } });
+  };
   const closeNotice = useCallback(() => setNotice(null), []);
 
   return (
@@ -329,7 +351,7 @@ export function App() {
               {!wide && <IconButton icon="close" label="Close panel" onClick={() => setPanelOpen(false)} />}
             </div>
             <div class="panel-tabs" role="tablist" aria-label="Panel">
-              {(['plot', 'sheet'] as const).map((t) => (
+              {(['plot', 'wizards', 'sheet'] as const).map((t) => (
                 <button
                   key={t}
                   type="button"
@@ -340,11 +362,20 @@ export function App() {
                   class="panel-tab"
                   onClick={() => setTab(t)}
                 >
-                  {t === 'plot' ? 'Plot' : 'Sheet setup'}
+                  {TAB_LABELS[t]}
                 </button>
               ))}
             </div>
             <div role="tabpanel" id={`tabpanel-${tab}`} aria-labelledby={`tab-${tab}`}>
+              {tab === 'wizards' && (
+                <WizardPanel
+                  wizards={PILOTING_WIZARDS}
+                  setup={sheet.setup}
+                  selectedPosition={selectedPosition}
+                  learning={settings.learning}
+                  onPlot={plotWizard}
+                />
+              )}
               {tab === 'plot' ? (
                 <PlotPanel
                   objects={sheet.objects}
@@ -357,15 +388,26 @@ export function App() {
                   onExport={onExport}
                   onImport={onImport}
                 />
-              ) : (
+              ) : tab === 'sheet' ? (
                 <SheetPanel
+                  sheets={voyage.sheets.map((sh, i) => ({
+                    id: sh.id,
+                    label: `Sheet ${i + 1} · ${formatDegreeLabel(sh.setup.midLat, 'lat')} ${formatDegreeLabel(sh.setup.centralLon, 'lon')}`,
+                  }))}
+                  currentSheet={voyage.currentSheet}
+                  selectedPoint={selected?.type === 'point' ? selected.pos : null}
+                  onSwitchSheet={(id) => {
+                    setHistory((h) => push(h, switchSheet(h.present, id)));
+                    setSelectedId(null);
+                  }}
+                  onNewSheet={newSheet}
                   setup={sheet.setup}
                   showConstruction={settings.showConstruction}
                   saveState={saveState}
                   onChange={onSetup}
                   onToggleConstruction={(on) => change({ showConstruction: on })}
                 />
-              )}
+              ) : null}
             </div>
           </aside>
         )}
@@ -410,6 +452,17 @@ export function App() {
           onChange={(v) => change({ fingerDraws: v === 'draw' })}
         />
         <p class="t-small muted">A mouse or a stylus draws with the current tool. Two fingers always pan and zoom.</p>
+        <SegmentedControl
+          legend="LEARNING MODE"
+          name="learning"
+          options={[
+            { value: 'on', label: 'On' },
+            { value: 'off', label: 'Off' },
+          ]}
+          value={settings.learning ? 'on' : 'off'}
+          onChange={(v) => change({ learning: v === 'on' })}
+        />
+        <p class="t-small muted">Learning mode shows the paper method with each wizard step.</p>
       </Dialog>
 
       <Dialog
