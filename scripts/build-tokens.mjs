@@ -77,4 +77,9 @@ writeFileSync(join(root, 'src/ui/tokens.css'), css);
 // Theme colors for the manifest and the theme-color meta tag.
 const meta = Object.fromEntries(Object.entries(THEMES).map(([k, v]) => [k, resolve(colors.get('paper'), v)]));
 writeFileSync(join(root, 'src/ui/theme-colors.json'), JSON.stringify(meta, null, 2) + '\n');
+// Sheet colors for SVG, PDF and print export. A printout is always on white paper (DAT-05).
+const sheet = Object.fromEntries(
+  [...colors.keys()].filter((n) => n.startsWith('sheet-') || n === 'mark-black').map((n) => [n, resolve(colors.get(n), 'light')]),
+);
+writeFileSync(join(root, 'src/ui/print-colors.json'), JSON.stringify(sheet, null, 2) + '\n');
 console.log('tokens: wrote src/ui/tokens.css');

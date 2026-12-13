@@ -1,0 +1,40 @@
+# Changelog
+
+## 1.0.0
+
+The first release. It has all the milestones of [docs/SPEC.md](docs/SPEC.md).
+
+### Sheet and app
+
+- Universal plotting sheet in SVG: labeled parallels and meridians for any mid-latitude, compass rose, latitude scale, and oblique longitude scale. Optional construction lines.
+- Paper, Night and Helm (red) themes. Installable app (PWA) that works offline.
+- More than one sheet in a voyage. Start a new sheet at a point to continue the track.
+
+### Plotting tools
+
+- Pencil, eraser, point, compass (circle), dividers with step-off, parallel plotter, and measure.
+- Exact mode (typed course and distance) and hand mode.
+- Undo and redo (200 steps). Autosave in the browser. Voyage export and import as JSON.
+
+### Wizards
+
+- Piloting: DR track, EP, set and drift, compass and true (TVMDC), bearing LOP, range circle, fix from 2 or 3 LOPs, running fix, bow and beam bearing.
+- Celestial: reduce a sight (Sun, Moon, planets, 58 navigational stars), latitude by noon sight, latitude by Polaris, time of local apparent noon, advance an LOP.
+- Almanac from Astronomy Engine and the HYG star catalog, tested against 192 PyEphem values.
+
+### Learning
+
+- Learning mode: the paper step for each input, and the work for each result.
+- Sight reduction work form that fills line by line.
+- Check mode: type your own results, and the app marks each one.
+- Six worked examples with known answers. Glossary with links from the wizard text.
+
+### Print and export
+
+- Print the sheet on US Letter or A4, or export it as SVG or PDF.
+- Sight log, with CSV export.
+
+### Known limits
+
+- Jupiter and Saturn differ from the PyEphem reference by up to 0.3′. All other bodies are within the CEL-20 limits.
+- The sheet proportions follow the spec defaults (Q6). Compare them with a printed sheet before you depend on them.

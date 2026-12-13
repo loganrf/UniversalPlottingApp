@@ -9,7 +9,16 @@ The application presents a familiar UPS interface that directly translates to pe
 
 Works on desktop, tablet, and phone.
 
-See [docs/SPEC.md](docs/SPEC.md) for the application specification.
+See [docs/SPEC.md](docs/SPEC.md) for the application specification and [CHANGELOG.md](CHANGELOG.md) for the features of each release.
+
+## Use the app
+
+- **Plot** tab: the objects on the sheet, the voyage file, and the sight log (CSV export).
+- **Wizards** tab: piloting and celestial workflows, one input at a time. Each result plots on the sheet.
+- **Learn** tab: worked examples and the glossary. Turn on check mode in a wizard to check your own work.
+- **Sheet setup** tab: mid-latitude, central meridian, sheets, and print or export (SVG, PDF) on US Letter or A4.
+
+When you print, set the scale to 100% in the print dialog. Measure distances on the latitude scale of the printout.
 
 ## Run the container
 
@@ -47,10 +56,10 @@ If Chromium is already on your computer, set `PW_CHROMIUM_PATH` to its path for 
 
 ## Release
 
-1. Set the new version in `package.json` (for example `npm version 0.2.0 --no-git-tag-version`) and merge it to `main`.
-2. Push a tag that agrees with it: `git tag v0.2.0 && git push origin v0.2.0`.
+1. Set the new version in `package.json` (for example `npm version 1.1.0 --no-git-tag-version`) and merge it to `main`.
+2. Push a tag that agrees with it: `git tag v1.1.0 && git push origin v1.1.0`.
 
-The `Release` workflow then runs the tests and pushes a multi-arch image (`linux/amd64`, `linux/arm64`) to `ghcr.io/loganrf/universalplottingapp` with the tags `0.2.0`, `0.2`, `0` and `latest`. A pre-release tag (for example `v0.3.0-rc.1`) does not get `latest`. The workflow stops if the tag and `package.json` do not agree.
+The `Release` workflow then runs the tests and pushes a multi-arch image (`linux/amd64`, `linux/arm64`) to `ghcr.io/loganrf/universalplottingapp` with the tags `1.1.0`, `1.1`, `1` and `latest`. A pre-release tag (for example `v1.2.0-rc.1`) does not get `latest`. The workflow stops if the tag and `package.json` do not agree.
 
 ## Data sources
 

@@ -1,6 +1,6 @@
 /** The wizard step engine (EDU-01, EDU-02, EDU-07). */
 import type { Position, SheetSetup } from '../core/geo';
-import type { PlotObject } from '../core/plot';
+import type { PlotObject, SightRecord } from '../core/plot';
 
 export type FieldKind = 'position' | 'direction' | 'number' | 'signed' | 'time' | 'error' | 'choice' | 'date' | 'utc' | 'angle';
 
@@ -61,6 +61,8 @@ export interface WizardResult {
   /** Objects to plot. None for a calculation only. */
   plot?: PlotObject[];
   plotLabel?: string;
+  /** A sight for the sight log, saved when the user plots the result (DAT-06). */
+  sight?: SightRecord;
   /** Values for the next run, for example the next DR leg. */
   next?: { label: string; values: Values };
   error?: string;

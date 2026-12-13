@@ -7,6 +7,7 @@ import {
   currentSheet,
   switchSheet,
   exportVoyage,
+  sightLogCsv,
   importVoyage,
   initHistory,
   newVoyage,
@@ -20,6 +21,7 @@ import {
   type History,
   type PlotObject,
   type SheetDoc,
+  type SightRecord,
   type Voyage,
 } from '../core/plot';
 import { Sheet, type SheetHandle } from '../sheet/Sheet';
@@ -32,6 +34,8 @@ import { PILOTING_WIZARDS } from '../wizards/piloting-wizards';
 import { CELESTIAL_WIZARDS } from '../wizards/celestial-wizards';
 import type { Example } from '../learn/examples';
 import { LearnPanel } from '../learn/LearnPanel';
+import { download, printSheet, sheetPdf, sheetSvg, type ExportInput, type PaperSize } from '../export/sheet-export';
+import { PrintSection, SightLog } from './ExportPanel';
 import { GlossaryContext } from '../learn/TermText';
 import type { Values } from '../wizards/types';
 
@@ -211,15 +215,35 @@ export function App() {
     return () => window.removeEventListener('keydown', onKey);
   });
 
-  const onExport = () => {
-    const blob = new Blob([exportVoyage(voyage)], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `voyage-${new Date().toISOString().slice(0, 10)}.json`;
-    a.click();
-    URL.revokeObjectURL(url);
+  const today = () => new Date().toISOString().slice(0, 10);
+  const onExport = () => download(`voyage-${today()}.json`, exportVoyage(voyage), 'application/json');
+
+  // DAT-05 and DAT-06: print and export.
+  const [paper, setPaper] = useState<PaperSize>(() => (navigator.language === 'en-US' ? 'letter' : 'a4'));
+  const [pdfBusy, setPdfBusy] = useState(false);
+  const exportInput = (): ExportInput => {
+    const n = voyage.sheets.findIndex((s) => s.id === voyage.currentSheet) + 1;
+    return {
+      setup: sheet.setup,
+      objects: sheet.objects,
+      showConstruction: settings.showConstruction,
+      sheetLabel: `SHEET ${n} OF ${voyage.sheets.length}`,
+      date: today(),
+    };
   };
+  const onSvg = () => download(`plotting-sheet-${today()}.svg`, sheetSvg(exportInput()), 'image/svg+xml');
+  const onPdf = async () => {
+    if (pdfBusy) return;
+    setPdfBusy(true);
+    try {
+      download(`plotting-sheet-${today()}.pdf`, await sheetPdf(exportInput(), paper));
+    } catch (err) {
+      setNotice({ level: 'note', message: `The PDF was not made. ${(err as Error).message}` });
+    } finally {
+      setPdfBusy(false);
+    }
+  };
+  const onSightCsv = () => download(`sight-log-${today()}.csv`, sightLogCsv(voyage), 'text/csv');
 
   const onImport = async (file: File) => {
     try {
@@ -238,13 +262,17 @@ export function App() {
   };
 
   const showPanel = wide || panelOpen;
+  const overlay = !wide && panelOpen;
   const updateObject = (o: PlotObject) => commitSheet(replaceObject(sheet, o));
   const selected = sheet.objects.find((o) => o.id === selectedId) ?? null;
   const selectedPosition =
     selected?.type === 'point' ? selected.pos : selected?.type === 'circle' ? selected.center : selected?.type === 'line' ? selected.start : null;
 
-  const plotWizard = (objects: PlotObject[]) => {
-    commitSheet(objects.reduce((s, o) => addObject(s, o), sheet));
+  const plotWizard = (objects: PlotObject[], sight?: SightRecord) => {
+    setHistory((h) => {
+      const next = updateSheet(h.present, (s) => objects.reduce((acc, o) => addObject(acc, o), s));
+      return push(h, sight ? { ...next, sights: [...next.sights, sight] } : next);
+    });
     setSelectedId(objects[objects.length - 1]?.id ?? null);
   };
 
@@ -280,7 +308,8 @@ export function App() {
 
   return (
     <div class={`app${showPanel ? ' has-panel' : ''}`}>
-      <header class="app-header">
+      {/* UI-04: on a narrow screen the panel covers the app, so the parts behind it are inert. */}
+      <header class="app-header" inert={overlay || undefined}>
         <h1 class="t-h3 app-name">{APP_NAME}</h1>
         <div class="header-actions">
           {!wide && (
@@ -334,7 +363,7 @@ export function App() {
             onClick={() => change({ showConstruction: !settings.showConstruction })}
           />
         </nav>
-        <div class="sheet-area">
+        <div class="sheet-area" inert={overlay || undefined}>
           <ToolOptionsBar
             tool={tool}
             options={options}
@@ -420,7 +449,9 @@ export function App() {
                   onErase={erase}
                   onExport={onExport}
                   onImport={onImport}
-                />
+                >
+                  <SightLog sights={voyage.sights} onExport={onSightCsv} />
+                </PlotPanel>
               ) : tab === 'sheet' ? (
                 <SheetPanel
                   sheets={voyage.sheets.map((sh, i) => ({
@@ -439,7 +470,16 @@ export function App() {
                   saveState={saveState}
                   onChange={onSetup}
                   onToggleConstruction={(on) => change({ showConstruction: on })}
-                />
+                >
+                  <PrintSection
+                    paper={paper}
+                    busy={pdfBusy}
+                    onPaper={setPaper}
+                    onPrint={() => printSheet(exportInput(), paper)}
+                    onSvg={onSvg}
+                    onPdf={onPdf}
+                  />
+                </SheetPanel>
               ) : null}
             </div>
             </aside>

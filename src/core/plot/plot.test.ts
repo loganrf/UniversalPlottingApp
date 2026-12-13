@@ -9,10 +9,12 @@ import {
   importVoyage,
   initHistory,
   isValidTime,
+  migrate,
   newVoyage,
   push,
   redo,
   removeObject,
+  sightLogCsv,
   undo,
   updateSheet,
   type LineObject,
@@ -92,5 +94,40 @@ suite('objects', () => {
   it('describes objects in text (UI-04)', () => {
     expect(describe(line).title).toBe('1430 Line 045° T');
     expect(describe(line).detail).toContain('12.0 nm from 47° 00.0′ N');
+  });
+});
+
+suite('schema version 2 and the sight log (DAT-06, DAT-07)', () => {
+  it('migrates a version 1 voyage', () => {
+    const v1 = { schemaVersion: 1, id: 'v1', name: 'Old', currentSheet: 's1', sheets: [{ id: 's1', setup: { midLat: 41, centralLon: -71 }, objects: [] }] };
+    const v = migrate(v1);
+    expect(v.schemaVersion).toBe(2);
+    expect(v.sights).toEqual([]);
+  });
+
+  it('exports the sight log as CSV', () => {
+    const v = newVoyage({ midLat: 41, centralLon: -50 });
+    v.sights.push({
+      id: 't1',
+      ut: '2026-06-21T13:30:00.000Z',
+      body: 'Sun',
+      limb: 'lower',
+      hs: 60.75,
+      icMin: -1.5,
+      eyeM: 3,
+      ho: 60.9,
+      gha: 22.5,
+      dec: 23.43,
+      apLat: 41,
+      apLon: -49.5,
+      lha: 333,
+      hc: 60.85,
+      zn: 225.4,
+      intercept: 3,
+    });
+    const lines = sightLogCsv(v).trim().split('\r\n');
+    expect(lines).toHaveLength(2);
+    expect(lines[0]).toMatch(/^UT,Body,Limb,Hs/);
+    expect(lines[1]).toBe('2026-06-21T13:30:00.000Z,Sun,lower,60.75,-1.5,3,60.9,22.5,23.43,41,-49.5,333,60.85,225.4,3');
   });
 });

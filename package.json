@@ -1,6 +1,6 @@
 {
   "name": "universal-plotting-app",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "private": true,
   "description": "A digital universal plotting sheet for celestial and traditional navigation.",
   "license": "GPL-3.0-only",
@@ -18,7 +18,9 @@
   },
   "dependencies": {
     "astronomy-engine": "^2.1.19",
-    "preact": "^11.3.0"
+    "jspdf": "^4.2.1",
+    "preact": "^11.3.0",
+    "svg2pdf.js": "^2.9.0"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",

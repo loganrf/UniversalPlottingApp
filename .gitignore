@@ -7,3 +7,4 @@ src/ui/tokens.css
 src/ui/theme-colors.json
 *.log
 .DS_Store
+src/ui/print-colors.json
