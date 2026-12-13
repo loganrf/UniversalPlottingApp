@@ -97,9 +97,13 @@ ol {
   gap: var(--space-1);
 }
 
+/* Results of actions show at the top right, over the work. The layout does not move. */
 .notice-slot {
-  padding: var(--space-2) var(--space-8);
-  border-bottom: 1px solid var(--rule);
+  position: fixed;
+  top: 72px;
+  right: var(--space-4);
+  z-index: 20;
+  width: min(560px, calc(100vw - 2 * var(--space-4)));
 }
 
 .workspace {
@@ -112,6 +116,7 @@ ol {
 .toolbar {
   display: flex;
   flex-direction: column;
+  overflow-y: auto;
   gap: var(--space-1);
   padding: var(--space-2);
   border-right: 1px solid var(--rule);
@@ -128,7 +133,7 @@ ol {
 .sheet-area {
   position: relative;
   display: grid;
-  grid-template-rows: 1fr auto;
+  grid-template-rows: auto 1fr auto;
   min-width: 0;
   min-height: 0;
 }
@@ -137,7 +142,7 @@ ol {
   position: relative;
   overflow: hidden;
   touch-action: none;
-  cursor: crosshair;
+  cursor: grab;
   background: var(--paper);
   min-height: 0;
 }
@@ -624,11 +629,223 @@ ol {
   cursor: pointer;
 }
 
+/* Sheet tools ----------------------------------------------------------- */
+
+.sheet-host.is-drawing {
+  cursor: crosshair;
+}
+
+.tool-options {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: flex-end;
+  gap: var(--space-3) var(--space-4);
+  /* A fixed height, so that the sheet does not move when the tool changes. */
+  height: 68px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: var(--space-2) var(--space-4);
+  border-bottom: 1px solid var(--rule);
+  background: var(--paper);
+}
+
+.tool-options > p {
+  align-self: center;
+  min-width: 200px;
+}
+
+.tool-options > * {
+  flex: none;
+}
+
+.opt-field .field-label {
+  margin-bottom: 2px;
+}
+
+.field-compact {
+  height: 32px;
+}
+
+.field-input.field-compact {
+  text-align: right;
+  padding-right: 40px;
+}
+
+.opt-readout {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-height: 32px;
+  justify-content: flex-end;
+}
+
+.segmented-compact {
+  margin: 0;
+}
+
+.segmented-compact .segment span {
+  height: 32px;
+}
+
+.plot-layer path,
+.plot-layer circle,
+.plot-layer rect,
+.plot-layer polygon {
+  vector-effect: non-scaling-stroke;
+  stroke-linecap: butt;
+  stroke-linejoin: miter;
+}
+
+.plot-line {
+  fill: none;
+  stroke: var(--sheet-ink);
+  stroke-width: 2px;
+}
+
+.plot-line.is-preview {
+  stroke: var(--sheet-highlight);
+}
+
+.plot-dot {
+  fill: var(--sheet-ink);
+  stroke: none;
+}
+
+.plot-text,
+.tool-label {
+  fill: var(--sheet-ink);
+  font-family: var(--font-mono);
+  font-weight: 500;
+}
+
+.plot-obj.is-selected .plot-line {
+  stroke: var(--sheet-highlight);
+}
+
+.plot-obj.is-selected .plot-dot {
+  fill: var(--sheet-highlight);
+}
+
+.tool-line {
+  fill: none;
+  stroke: var(--sheet-construction);
+  stroke-width: 2px;
+}
+
+.tool-tick {
+  fill: none;
+  stroke: var(--sheet-construction);
+  stroke-width: 1px;
+}
+
+.tool-body {
+  fill: var(--sheet-construction);
+  fill-opacity: 0.08;
+  stroke: var(--sheet-construction);
+  stroke-width: 1px;
+}
+
+.tool-handle {
+  fill: var(--sheet-ground);
+  stroke: var(--sheet-construction);
+  stroke-width: 2px;
+}
+
+.tool-pivot {
+  fill: var(--sheet-construction);
+  stroke: none;
+}
+
+/* Panel tabs and lists --------------------------------------------------- */
+
+.panel-tabs {
+  display: flex;
+  gap: var(--space-6);
+  padding: 0 var(--space-6);
+  border-bottom: 1px solid var(--rule);
+}
+
+.panel-tab {
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  background: none;
+  color: var(--ink-muted);
+  font: 500 15px/20px var(--font-sans);
+  cursor: pointer;
+}
+
+.panel-tab:hover,
+.panel-tab[aria-selected='true'] {
+  color: var(--ink);
+}
+
+.panel-tab[aria-selected='true'] {
+  border-bottom-color: var(--signal);
+}
+
+.field-grid.two {
+  grid-template-columns: 1fr 1fr;
+}
+
+.row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
+}
+
+.object-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--rule);
+}
+
+.object-row {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  width: 100%;
+  min-height: 48px;
+  padding: var(--space-2) var(--space-3);
+  border: 0;
+  border-bottom: 1px solid var(--rule);
+  background: none;
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+}
+
+.object-row:hover {
+  background: var(--paper);
+}
+
+.object-row.is-selected {
+  outline: 2px solid var(--ink);
+  outline-offset: -2px;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.visually-hidden:focus-visible + .file-btn {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
 /* Tablet and phone ------------------------------------------------------- */
 
 @media (max-width: 1023px) {
-  .app-header,
-  .notice-slot {
+  .app-header {
     padding: var(--space-2) var(--space-4);
   }
 
@@ -672,5 +889,14 @@ ol {
 
   .readout:last-child {
     display: none;
+  }
+
+  .toolbar {
+    overflow-x: auto;
+    justify-content: flex-start;
+  }
+
+  .field-grid.two {
+    grid-template-columns: 1fr;
   }
 }

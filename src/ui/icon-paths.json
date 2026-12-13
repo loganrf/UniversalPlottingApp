@@ -15,5 +15,20 @@
  "download": "<path d=\"M12 3L12 15\"/><path d=\"M7 10L12 15L17 10\"/><path d=\"M4 16L4 20L20 20L20 16\"/>",
  "check": "<path d=\"M4 12.5L9.5 18L20 6.5\"/>",
  "chevron-down": "<path d=\"M6 9L12 15L18 9\"/>",
- "mode-night": "<path d=\"M20 14.6A8.6 8.6 0 1 1 9.4 4A6.8 6.8 0 0 0 20 14.6Z\"/>"
+ "mode-night": "<path d=\"M20 14.6A8.6 8.6 0 1 1 9.4 4A6.8 6.8 0 0 0 20 14.6Z\"/>",
+ "edit": "<path d=\"M15 4L20 9L9 20L4 20L4 15Z\"/><path d=\"M12.5 6.5L17.5 11.5\"/>",
+ "distance": "<path d=\"M3 12L21 12\"/><path d=\"M3 7L3 17\"/><path d=\"M21 7L21 17\"/>",
+ "trash": "<path d=\"M3 6L21 6\"/><path d=\"M9 6L9 3L15 3L15 6\"/><path d=\"M5.5 6L5.5 21L18.5 21L18.5 6\"/><path d=\"M10 10L10 17\"/><path d=\"M14 10L14 17\"/>",
+ "upload": "<path d=\"M12 16L12 4\"/><path d=\"M7 9L12 4L17 9\"/><path d=\"M4 16L4 20L20 20L20 16\"/>",
+ "file": "<path d=\"M5 3L14 3L19 8L19 21L5 21Z\"></path><path d=\"M14 3L14 8L19 8\"></path>",
+ "more": "<circle cx=\"12\" cy=\"5\" r=\"1.5\" fill=\"currentColor\" stroke=\"none\"></circle><circle cx=\"12\" cy=\"12\" r=\"1.5\" fill=\"currentColor\" stroke=\"none\"></circle><circle cx=\"12\" cy=\"19\" r=\"1.5\" fill=\"currentColor\" stroke=\"none\"></circle>",
+ "grip": "<circle cx=\"9\" cy=\"6\" r=\"1.5\" fill=\"currentColor\" stroke=\"none\"></circle><circle cx=\"15\" cy=\"6\" r=\"1.5\" fill=\"currentColor\" stroke=\"none\"></circle><circle cx=\"9\" cy=\"12\" r=\"1.5\" fill=\"currentColor\" stroke=\"none\"></circle><circle cx=\"15\" cy=\"12\" r=\"1.5\" fill=\"currentColor\" stroke=\"none\"></circle><circle cx=\"9\" cy=\"18\" r=\"1.5\" fill=\"currentColor\" stroke=\"none\"></circle><circle cx=\"15\" cy=\"18\" r=\"1.5\" fill=\"currentColor\" stroke=\"none\"></circle>",
+ "undo": "<path d=\"M9 5L4 10L9 15\"/><path d=\"M4 10L14 10A6 6 0 0 1 14 22L10 22\"/>",
+ "redo": "<path d=\"M15 5L20 10L15 15\"/><path d=\"M20 10L10 10A6 6 0 0 0 10 22L14 22\"/>",
+ "pan": "<path d=\"M12 2L12 22\"/><path d=\"M2 12L22 12\"/><path d=\"M9 5L12 2L15 5\"/><path d=\"M9 19L12 22L15 19\"/><path d=\"M5 9L2 12L5 15\"/><path d=\"M19 9L22 12L19 15\"/>",
+ "eraser": "<path d=\"M8 20L3 15L14 4L21 11L12 20Z\"/><path d=\"M8 9L16 17\"/><path d=\"M12 20L21 20\"/>",
+ "dividers": "<circle cx=\"12\" cy=\"4\" r=\"2\"/><path d=\"M11 6L5 21\"/><path d=\"M13 6L19 21\"/><path d=\"M8 13L16 13\"/>",
+ "compass-draw": "<circle cx=\"12\" cy=\"4\" r=\"2\"/><path d=\"M11 6L6 21\"/><path d=\"M13 6L16 13\"/><path d=\"M15 13L18 13L18 21\"/><path d=\"M4 18A10 10 0 0 0 20 18\"/>",
+ "plotter": "<path d=\"M2 8L22 8L22 16L2 16Z\"/><circle cx=\"12\" cy=\"12\" r=\"2\"/><path d=\"M6 8L6 11\"/><path d=\"M18 8L18 11\"/>",
+ "pencil": "<path d=\"M15 4L20 9L9 20L4 20L4 15Z\"/><path d=\"M12.5 6.5L17.5 11.5\"/>"
 }

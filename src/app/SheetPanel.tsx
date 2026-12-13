@@ -4,7 +4,6 @@
  */
 import { useEffect, useId, useState } from 'preact/hooks';
 import { SHEET_LAYOUT, formatDegreeLabel, meridianSpacing, type SheetSetup } from '../core/geo';
-import { IconButton } from '../ui/components';
 
 interface Props {
   setup: SheetSetup;
@@ -12,7 +11,6 @@ interface Props {
   saveState: string;
   onChange(setup: SheetSetup): void;
   onToggleConstruction(on: boolean): void;
-  onClose?: () => void;
 }
 
 interface Draft {
@@ -88,9 +86,8 @@ function NumberField(props: {
   );
 }
 
-export function SheetPanel({ setup, showConstruction, saveState, onChange, onToggleConstruction, onClose }: Props) {
+export function SheetPanel({ setup, showConstruction, saveState, onChange, onToggleConstruction }: Props) {
   const [draft, setDraft] = useState<Draft>(() => toDraft(setup));
-  const titleId = useId();
 
   useEffect(() => setDraft(toDraft(setup)), [setup.midLat, setup.centralLon]);
 
@@ -110,16 +107,6 @@ export function SheetPanel({ setup, showConstruction, saveState, onChange, onTog
   const spacing = meridianSpacing(setup);
 
   return (
-    <aside class="side-panel" aria-labelledby={titleId}>
-      <div class="side-head">
-        <div>
-          <p class="t-label eyebrow">SHEET · SETUP</p>
-          <h2 id={titleId} class="t-h3">
-            {formatDegreeLabel(setup.midLat, 'lat')} · {formatDegreeLabel(setup.centralLon, 'lon')}
-          </h2>
-        </div>
-        {onClose && <IconButton icon="close" label="Close sheet setup" onClick={onClose} />}
-      </div>
       <div class="side-body">
         <section>
           <h3 class="t-label section-title">LABEL THE SHEET</h3>
@@ -192,6 +179,5 @@ export function SheetPanel({ setup, showConstruction, saveState, onChange, onTog
           )}
         </section>
       </div>
-    </aside>
   );
 }

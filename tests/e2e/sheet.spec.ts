@@ -22,13 +22,14 @@ test('shows the position under the pointer (PLT-23)', async ({ page, isMobile })
 });
 
 test('relabels the sheet for a new mid-latitude (PLT-10, PLT-15)', async ({ page }) => {
-  const open = page.getByRole('button', { name: 'Sheet setup' });
+  const open = page.getByRole('button', { name: 'Plot and sheet panel' });
   if (await open.isVisible()) await open.click();
+  await page.getByRole('tab', { name: 'Sheet setup' }).click();
   const lat = page.getByLabel('MID-LATITUDE', { exact: true });
   await lat.fill('33');
   await page.getByLabel('MID-LATITUDE hemisphere').selectOption('S');
   await expect(page.getByTestId('meridian-spacing')).toHaveText('50.3 nm');
-  const close = page.getByRole('button', { name: 'Close sheet setup' });
+  const close = page.getByRole('button', { name: 'Close panel' });
   if (await close.isVisible()) await close.click();
   await expect(page.getByTestId('sheet').getByText('34° S').first()).toBeAttached();
 });

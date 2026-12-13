@@ -3,8 +3,9 @@
  * position (PLT-20, PLT-22, PLT-23).
  */
 import { useCallback, useEffect, useImperativeHandle, useRef, useState } from 'preact/hooks';
+import type { ComponentChildren } from 'preact';
 import { forwardRef } from 'preact/compat';
-import { fromSheet, type SheetSetup } from '../core/geo';
+import { fromSheet, type SheetPoint, type SheetSetup } from '../core/geo';
 import { SheetArt } from './SheetArt';
 import {
   clampViewport,
@@ -23,20 +24,41 @@ export interface SheetHandle {
   fit(): void;
 }
 
+export interface DrawEvent {
+  phase: 'down' | 'move' | 'up' | 'cancel';
+  /** Pointer position in sheet units. */
+  p: SheetPoint;
+  /** Screen pixels for one sheet unit. */
+  scale: number;
+}
+
 export interface SheetProps {
   setup: SheetSetup;
   showConstruction: boolean;
   onPointerPosition(pos: { lat: number; lon: number } | null): void;
   onScaleChange?(scale: number): void;
+  /** True when a drawing tool is active. Then a mouse or stylus draws (UI-01). */
+  drawing?: boolean;
+  /** True when a finger draws too. When false, a finger pans. */
+  fingerDraws?: boolean;
+  onDraw?(e: DrawEvent): void;
+  /** A tap or click with no drag, when no tool draws. */
+  onTap?(p: SheetPoint, scale: number): void;
+  /** SVG content on top of the sheet: plot objects and tools. */
+  renderOverlay?(scale: number): ComponentChildren;
 }
+
+const TAP_SLOP_PX = 6;
 
 const ZOOM_STEP = 1.5;
 const KEY_PAN_PX = 60;
 
 export const Sheet = forwardRef<SheetHandle, SheetProps>(function Sheet(
-  { setup, showConstruction, onPointerPosition, onScaleChange },
+  { setup, showConstruction, onPointerPosition, onScaleChange, drawing, fingerDraws, onDraw, onTap, renderOverlay },
   ref,
 ) {
+  const drawPointer = useRef<number | null>(null);
+  const tapStart = useRef<{ id: number; x: number; y: number; moved: boolean } | null>(null);
   const hostRef = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState<ScreenSize>({ width: 800, height: 600 });
   const [view, setView] = useState<Viewport>(() => fitViewport({ width: 800, height: 600 }));
@@ -86,11 +108,27 @@ export const Sheet = forwardRef<SheetHandle, SheetProps>(function Sheet(
     onPointerPosition(fromSheet(setup, sp));
   };
 
+  const draw = (phase: DrawEvent['phase'], p: { x: number; y: number }) =>
+    onDraw?.({ phase, p: screenToSheet(view, size, p.x, p.y), scale: view.scale });
+
   const onPointerDown = (e: PointerEvent) => {
+    if (e.button !== 0 && e.pointerType === 'mouse') return;
     (e.currentTarget as Element).setPointerCapture(e.pointerId);
     const p = local(e);
-    pointers.current.set(e.pointerId, p);
     reportPosition(p);
+    const canDraw = drawing && (e.pointerType !== 'touch' || fingerDraws);
+    if (canDraw && pointers.current.size === 0 && drawPointer.current === null) {
+      drawPointer.current = e.pointerId;
+      draw('down', p);
+      return;
+    }
+    if (drawPointer.current !== null) {
+      // A second finger: stop the drawing and pan or zoom.
+      draw('cancel', p);
+      drawPointer.current = null;
+    }
+    pointers.current.set(e.pointerId, p);
+    tapStart.current = pointers.current.size === 1 ? { id: e.pointerId, x: p.x, y: p.y, moved: false } : null;
     if (pointers.current.size === 2) {
       const [a, b] = [...pointers.current.values()];
       pinch.current = { dist: Math.hypot(a!.x - b!.x, a!.y - b!.y) };
@@ -100,6 +138,12 @@ export const Sheet = forwardRef<SheetHandle, SheetProps>(function Sheet(
   const onPointerMove = (e: PointerEvent) => {
     const p = local(e);
     reportPosition(p);
+    if (drawPointer.current === e.pointerId) {
+      draw('move', p);
+      return;
+    }
+    const t = tapStart.current;
+    if (t && t.id === e.pointerId && Math.hypot(p.x - t.x, p.y - t.y) > TAP_SLOP_PX) t.moved = true;
     const prev = pointers.current.get(e.pointerId);
     if (!prev) return;
     pointers.current.set(e.pointerId, p);
@@ -116,6 +160,17 @@ export const Sheet = forwardRef<SheetHandle, SheetProps>(function Sheet(
   };
 
   const onPointerUp = (e: PointerEvent) => {
+    if (drawPointer.current === e.pointerId) {
+      draw(e.type === 'pointercancel' ? 'cancel' : 'up', local(e));
+      drawPointer.current = null;
+      return;
+    }
+    const t = tapStart.current;
+    if (t && t.id === e.pointerId && !t.moved && e.type === 'pointerup' && pointers.current.size === 1) {
+      const p = local(e);
+      onTap?.(screenToSheet(view, size, p.x, p.y), view.scale);
+    }
+    tapStart.current = null;
     pointers.current.delete(e.pointerId);
     if (pointers.current.size < 2) pinch.current = null;
   };
@@ -150,7 +205,7 @@ export const Sheet = forwardRef<SheetHandle, SheetProps>(function Sheet(
   return (
     <div
       ref={hostRef}
-      class="sheet-host"
+      class={`sheet-host${drawing ? ' is-drawing' : ''}`}
       tabIndex={0}
       role="application"
       aria-roledescription="plotting sheet"
@@ -161,7 +216,8 @@ export const Sheet = forwardRef<SheetHandle, SheetProps>(function Sheet(
       onPointerCancel={onPointerUp}
       onPointerLeave={(e) => {
         // Keep the last touch or stylus position. Clear it when the mouse leaves.
-        if (e.pointerType === 'mouse' && !pointers.current.has(e.pointerId)) onPointerPosition(null);
+        if (e.pointerType === 'mouse' && !pointers.current.has(e.pointerId) && drawPointer.current === null)
+          onPointerPosition(null);
       }}
       onKeyDown={onKeyDown}
     >
@@ -173,6 +229,7 @@ export const Sheet = forwardRef<SheetHandle, SheetProps>(function Sheet(
         data-testid="sheet"
       >
         <SheetArt setup={setup} showConstruction={showConstruction} />
+        {renderOverlay?.(view.scale)}
       </svg>
     </div>
   );
