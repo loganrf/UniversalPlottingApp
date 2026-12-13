@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.1
+
+### Fixes
+
+- Release workflow: the build provenance step runs only in a public repository. In a private repository it stopped the release before the GitHub Release step.
+- The "ready to work offline" message no longer replaces a notice that is on the screen, for example the hand-mode error (TL-13).
+
 ## 1.0.0
 
 The first release. It has all the milestones of [docs/SPEC.md](docs/SPEC.md).
