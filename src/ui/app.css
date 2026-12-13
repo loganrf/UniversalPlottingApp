@@ -1068,3 +1068,45 @@ ol {
 .glossary-entry dd {
   margin: var(--space-1) 0 0;
 }
+
+/* M6: print (DAT-05). Only the export sheet prints. */
+.print-host {
+  display: none;
+}
+
+@media print {
+  body > *:not(.print-host) {
+    display: none !important;
+  }
+
+  .print-host {
+    display: block;
+  }
+
+  .print-host svg {
+    display: block;
+    margin: 0 auto;
+  }
+}
+
+.table-scroll {
+  overflow-x: auto;
+}
+
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  white-space: nowrap;
+}
+
+.data-table th,
+.data-table td {
+  padding: var(--space-1) var(--space-2);
+  border-bottom: 1px solid var(--rule);
+  text-align: left;
+}
+
+.data-table th {
+  color: var(--ink-muted);
+  font-weight: normal;
+}

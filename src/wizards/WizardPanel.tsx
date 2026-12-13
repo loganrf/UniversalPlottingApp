@@ -5,7 +5,7 @@
 import { Fragment } from 'preact';
 import { useEffect, useId, useRef, useState } from 'preact/hooks';
 import type { Position, SheetSetup } from '../core/geo';
-import type { PlotObject } from '../core/plot';
+import type { PlotObject, SightRecord } from '../core/plot';
 import { checkValue, type CheckResult } from '../learn/check';
 import { TermText } from '../learn/TermText';
 import { Button } from '../ui/components';
@@ -19,7 +19,7 @@ interface Props {
   selectedPosition: Position | null;
   /** Show the paper step for each input (learning mode). */
   learning: boolean;
-  onPlot(objects: PlotObject[]): void;
+  onPlot(objects: PlotObject[], sight?: SightRecord): void;
   /** A wizard to open with values, for example from a worked example. `key` changes for each request. */
   open?: { wizard: string; values: Values; key: number } | null;
 }
@@ -287,7 +287,7 @@ function RunWizard(props: {
   selectedPosition: Position | null;
   learning: boolean;
   initial?: Values;
-  onPlot(objects: PlotObject[]): void;
+  onPlot(objects: PlotObject[], sight?: SightRecord): void;
   onClose(): void;
 }) {
   const { def, setup } = props;
@@ -386,7 +386,7 @@ function RunWizard(props: {
                   <Button
                     variant="primary"
                     onClick={() => {
-                      props.onPlot(result.plot!);
+                      props.onPlot(result.plot!, result.sight);
                       setPlotted(true);
                     }}
                   >

@@ -59,7 +59,7 @@ export interface SheetDoc {
   objects: PlotObject[];
 }
 
-export const SCHEMA_VERSION = 1;
+export const SCHEMA_VERSION = 2;
 
 export interface Voyage {
   schemaVersion: number;
@@ -67,6 +67,29 @@ export interface Voyage {
   name: string;
   currentSheet: string;
   sheets: SheetDoc[];
+  /** The sight log (DAT-06). Added in schema version 2. */
+  sights: SightRecord[];
+}
+
+/** One reduced sight, for the sight log (DAT-06). Angles in degrees, intercept in nm (+ toward). */
+export interface SightRecord {
+  id: string;
+  /** UT of the sight, ISO 8601. */
+  ut: string;
+  body: string;
+  limb: string;
+  hs: number;
+  icMin: number;
+  eyeM: number;
+  ho: number;
+  gha: number;
+  dec: number;
+  apLat: number;
+  apLon: number;
+  lha: number;
+  hc: number;
+  zn: number;
+  intercept: number;
 }
 
 let counter = 0;
@@ -78,7 +101,7 @@ export function newId(prefix = 'o'): string {
 
 export function newVoyage(setup: SheetSetup): Voyage {
   const sheet: SheetDoc = { id: newId('s'), setup, objects: [] };
-  return { schemaVersion: SCHEMA_VERSION, id: newId('v'), name: 'Voyage', currentSheet: sheet.id, sheets: [sheet] };
+  return { schemaVersion: SCHEMA_VERSION, id: newId('v'), name: 'Voyage', currentSheet: sheet.id, sheets: [sheet], sights: [] };
 }
 
 export function currentSheet(v: Voyage): SheetDoc {

@@ -2,6 +2,7 @@
  * The plot tab of the side panel: the object list (UI-04) and the inputs
  * of the selected object, which the user can edit (TL-11).
  */
+import type { ComponentChildren } from 'preact';
 import { useEffect, useId, useState } from 'preact/hooks';
 import {
   formatDirection,
@@ -26,6 +27,8 @@ interface Props {
   onErase(id: string): void;
   onExport(): void;
   onImport(file: File): void;
+  /** Sections after the voyage file, for example the sight log. */
+  children?: ComponentChildren;
 }
 
 /** A text field that applies its value when it changes and the value is valid. */
@@ -290,6 +293,7 @@ export function PlotPanel(props: Props) {
           </label>
         </div>
       </section>
+      {props.children}
     </div>
   );
 }

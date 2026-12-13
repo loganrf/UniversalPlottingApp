@@ -2,6 +2,7 @@
  * Side panel: the sheet setup (UC-1, PLT-10, PLT-13) and, in learning mode,
  * the paper construction steps (PLT-12).
  */
+import type { ComponentChildren } from 'preact';
 import { useEffect, useId, useState } from 'preact/hooks';
 import { SHEET_LAYOUT, formatDegreeLabel, meridianSpacing, type SheetSetup } from '../core/geo';
 import { Button } from '../ui/components';
@@ -17,6 +18,7 @@ interface Props {
   saveState: string;
   onChange(setup: SheetSetup): void;
   onToggleConstruction(on: boolean): void;
+  children?: ComponentChildren;
 }
 
 interface Draft {
@@ -215,6 +217,7 @@ export function SheetPanel(props: Props) {
             </ol>
           )}
         </section>
+        {props.children}
       </div>
   );
 }

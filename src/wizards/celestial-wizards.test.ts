@@ -43,6 +43,7 @@ describe('celestial wizards', () => {
     const [ap, az, lop] = r.plot!;
     expect(ap!.type).toBe('point');
     expect((az as LineObject).style).toBe('construction');
+    expect(r.sight?.body).toBe('Sun');
     expect(offLine(lop as LineObject, truth)).toBeLessThan(0.5);
   });
 
