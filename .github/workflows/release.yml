@@ -88,7 +88,11 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
+      # GitHub stores attestations only for public repositories (or organization
+      # plans that include them). In a private user repository the step fails,
+      # so it runs only when the repository is public.
       - name: Add build provenance (CI-05)
+        if: ${{ !github.event.repository.private }}
         uses: actions/attest-build-provenance@v4
         with:
           subject-name: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
