@@ -29,6 +29,12 @@ import { useTools } from '../tools/useTools';
 import { Button, Dialog, IconButton, Notice, Readout, SegmentedControl } from '../ui/components';
 import themeColors from '../ui/theme-colors.json';
 import { PILOTING_WIZARDS } from '../wizards/piloting-wizards';
+import { CELESTIAL_WIZARDS } from '../wizards/celestial-wizards';
+
+const ALL_WIZARDS = [
+  ...PILOTING_WIZARDS.map((w) => ({ ...w, group: 'PILOTING' })),
+  ...CELESTIAL_WIZARDS.map((w) => ({ ...w, group: 'CELESTIAL' })),
+];
 import { WizardPanel } from '../wizards/WizardPanel';
 import { PlotPanel } from './PlotPanel';
 import { SheetPanel } from './SheetPanel';
@@ -369,7 +375,7 @@ export function App() {
             <div role="tabpanel" id={`tabpanel-${tab}`} aria-labelledby={`tab-${tab}`}>
               {tab === 'wizards' && (
                 <WizardPanel
-                  wizards={PILOTING_WIZARDS}
+                  wizards={ALL_WIZARDS}
                   setup={sheet.setup}
                   selectedPosition={selectedPosition}
                   learning={settings.learning}

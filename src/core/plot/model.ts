@@ -33,6 +33,8 @@ export interface LineObject extends Base {
   distance: number;
   /** Text below the line, for example the course or Zn. Empty for none. */
   below: string;
+  /** 'construction' draws a dashed line, for example an azimuth line from the AP. */
+  style?: 'construction';
 }
 
 export interface CircleObject extends Base {

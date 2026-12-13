@@ -457,7 +457,11 @@ export function PlotObjectView(props: { o: PlotObject; setup: SheetSetup; scale:
       const off = 5 / scale;
       return (
         <g class={cls} data-id={o.id}>
-          <path class="plot-line" d={`M${f(a.x)} ${f(-a.y)}L${f(b.x)} ${f(-b.y)}`} />
+          <path
+            class={`plot-line${o.style === 'construction' ? ' is-construction' : ''}`}
+            d={`M${f(a.x)} ${f(-a.y)}L${f(b.x)} ${f(-b.y)}`}
+            style={o.style === 'construction' ? { strokeDasharray: `${f(6 / scale)} ${f(4 / scale)}` } : undefined}
+          />
           <g transform={`translate(${f(m.x)} ${f(-m.y)}) rotate(${f(angle)})`}>
             {o.time && (
               <text class="plot-text" y={-off} text-anchor="middle" style={{ fontSize: `${fs}px` }}>

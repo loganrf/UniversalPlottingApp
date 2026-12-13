@@ -2,7 +2,7 @@
 import type { Position, SheetSetup } from '../core/geo';
 import type { PlotObject } from '../core/plot';
 
-export type FieldKind = 'position' | 'direction' | 'number' | 'time' | 'error' | 'choice';
+export type FieldKind = 'position' | 'direction' | 'number' | 'signed' | 'time' | 'error' | 'choice' | 'date' | 'utc' | 'angle';
 
 export interface WizardField {
   id: string;
@@ -19,6 +19,8 @@ export interface WizardField {
   /** For 'number': the smallest value that is accepted. */
   min?: number;
   max?: number;
+  /** Text to fill the field with at the start, for example a standard value. */
+  default?: string;
 }
 
 export type FieldValue = Position | number | string;
@@ -51,6 +53,8 @@ export interface WizardDef {
   /** Spec requirement ids, for reference. */
   refs: string;
   summary: string;
+  /** Section title in the wizard list, for example PILOTING. */
+  group?: string;
   fields(values: Values): WizardField[];
   compute(values: Values, ctx: WizardContext): WizardResult;
 }

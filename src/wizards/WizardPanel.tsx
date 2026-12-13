@@ -20,6 +20,15 @@ interface Props {
   onPlot(objects: PlotObject[]): void;
 }
 
+const PLACEHOLDERS: Partial<Record<WizardField['kind'], string>> = {
+  time: 'HHMM',
+  error: '3 W',
+  date: 'YYYY-MM-DD',
+  utc: 'HH:MM:SS',
+  angle: '35 12.4',
+  signed: '+1.5',
+};
+
 function StepInput(props: {
   field: WizardField;
   initial: FieldText;
@@ -121,9 +130,9 @@ function StepInput(props: {
               id={`${id}-a`}
               ref={first as never}
               class="t-data field-input field-number"
-              inputMode={field.kind === 'error' ? 'text' : 'decimal'}
+              inputMode={field.kind === 'number' || field.kind === 'direction' ? 'decimal' : 'text'}
               value={text.a}
-              placeholder={field.kind === 'time' ? 'HHMM' : field.kind === 'error' ? '3 W' : ''}
+              placeholder={PLACEHOLDERS[field.kind] ?? ''}
               onInput={(e) => setText({ ...text, a: (e.currentTarget as HTMLInputElement).value })}
               {...inputProps}
             />
@@ -301,21 +310,26 @@ export function WizardPanel({ wizards, setup, selectedPosition, learning, onPlot
       </div>
     );
   }
+  const groups = [...new Set(wizards.map((w) => w.group ?? 'WIZARDS'))];
   return (
     <div class="side-body">
-      <section>
-        <h3 class="t-label section-title">WIZARDS</h3>
-        <ul class="object-list" aria-label="Wizards">
-          {wizards.map((w) => (
-            <li key={w.id}>
-              <button type="button" class="object-row" onClick={() => setActive(w.id)}>
-                <span class="t-ui-strong">{w.title}</span>
-                <span class="t-small muted">{w.summary}</span>
-              </button>
-            </li>
-          ))}
-        </ul>
-      </section>
+      {groups.map((g) => (
+        <section key={g}>
+          <h3 class="t-label section-title">{g}</h3>
+          <ul class="object-list" aria-label={`${g.charAt(0)}${g.slice(1).toLowerCase()} wizards`}>
+            {wizards
+              .filter((w) => (w.group ?? 'WIZARDS') === g)
+              .map((w) => (
+                <li key={w.id}>
+                  <button type="button" class="object-row" onClick={() => setActive(w.id)}>
+                    <span class="t-ui-strong">{w.title}</span>
+                    <span class="t-small muted">{w.summary}</span>
+                  </button>
+                </li>
+              ))}
+          </ul>
+        </section>
+      ))}
     </div>
   );
 }

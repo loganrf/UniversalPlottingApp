@@ -17,6 +17,7 @@
     "test:e2e": "playwright test"
   },
   "dependencies": {
+    "astronomy-engine": "^2.1.19",
     "preact": "^11.3.0"
   },
   "devDependencies": {
