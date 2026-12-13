@@ -30,6 +30,10 @@ import { Button, Dialog, IconButton, Notice, Readout, SegmentedControl } from '.
 import themeColors from '../ui/theme-colors.json';
 import { PILOTING_WIZARDS } from '../wizards/piloting-wizards';
 import { CELESTIAL_WIZARDS } from '../wizards/celestial-wizards';
+import type { Example } from '../learn/examples';
+import { LearnPanel } from '../learn/LearnPanel';
+import { GlossaryContext } from '../learn/TermText';
+import type { Values } from '../wizards/types';
 
 const ALL_WIZARDS = [
   ...PILOTING_WIZARDS.map((w) => ({ ...w, group: 'PILOTING' })),
@@ -66,9 +70,9 @@ interface NoticeState {
   action?: { label: string; onClick(): void };
 }
 
-type PanelTab = 'plot' | 'wizards' | 'sheet';
+type PanelTab = 'plot' | 'wizards' | 'learn' | 'sheet';
 
-const TAB_LABELS: Record<PanelTab, string> = { plot: 'Plot', wizards: 'Wizards', sheet: 'Sheet setup' };
+const TAB_LABELS: Record<PanelTab, string> = { plot: 'Plot', wizards: 'Wizards', learn: 'Learn', sheet: 'Sheet setup' };
 
 export function App() {
   const [settings, setSettings] = useState<Settings>(loadSettings);
@@ -254,6 +258,26 @@ export function App() {
   };
   const closeNotice = useCallback(() => setNotice(null), []);
 
+  // EDU-06: a term link opens the glossary in the Learn tab.
+  const [focusTerm, setFocusTerm] = useState<string | null>(null);
+  const showTerm = useCallback((id: string) => {
+    setFocusTerm(id);
+    setTab('learn');
+  }, []);
+
+  // EDU-05: open a worked example in its wizard, on a sheet for its area.
+  const [openWizard, setOpenWizard] = useState<{ wizard: string; values: Values; key: number } | null>(null);
+  const openExample = (ex: Example) => {
+    const same = sheet.setup.midLat === ex.sheet.midLat && sheet.setup.centralLon === ex.sheet.centralLon;
+    if (!same) {
+      if (sheet.objects.length === 0) setHistory((h) => push(h, updateSheet(h.present, (s) => ({ ...s, setup: ex.sheet }))));
+      else setHistory((h) => push(h, addSheet(h.present, ex.sheet)));
+      setSelectedId(null);
+    }
+    setOpenWizard({ wizard: ex.wizard, values: ex.values, key: Date.now() });
+    setTab('wizards');
+  };
+
   return (
     <div class={`app${showPanel ? ' has-panel' : ''}`}>
       <header class="app-header">
@@ -346,7 +370,8 @@ export function App() {
           </div>
         </div>
         {showPanel && (
-          <aside class="side-panel" aria-labelledby="panel-title">
+          <GlossaryContext.Provider value={showTerm}>
+            <aside class="side-panel" aria-labelledby="panel-title">
             <div class="side-head">
               <div>
                 <p class="t-label eyebrow">VOYAGE · SHEET</p>
@@ -357,7 +382,7 @@ export function App() {
               {!wide && <IconButton icon="close" label="Close panel" onClick={() => setPanelOpen(false)} />}
             </div>
             <div class="panel-tabs" role="tablist" aria-label="Panel">
-              {(['plot', 'wizards', 'sheet'] as const).map((t) => (
+              {(['plot', 'wizards', 'learn', 'sheet'] as const).map((t) => (
                 <button
                   key={t}
                   type="button"
@@ -380,8 +405,10 @@ export function App() {
                   selectedPosition={selectedPosition}
                   learning={settings.learning}
                   onPlot={plotWizard}
+                  open={openWizard}
                 />
               )}
+              {tab === 'learn' && <LearnPanel focusTerm={focusTerm} onOpenExample={openExample} />}
               {tab === 'plot' ? (
                 <PlotPanel
                   objects={sheet.objects}
@@ -415,7 +442,8 @@ export function App() {
                 />
               ) : null}
             </div>
-          </aside>
+            </aside>
+          </GlossaryContext.Provider>
         )}
       </main>
 

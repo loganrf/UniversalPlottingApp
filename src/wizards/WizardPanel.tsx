@@ -6,9 +6,11 @@ import { Fragment } from 'preact';
 import { useEffect, useId, useRef, useState } from 'preact/hooks';
 import type { Position, SheetSetup } from '../core/geo';
 import type { PlotObject } from '../core/plot';
+import { checkValue, type CheckResult } from '../learn/check';
+import { TermText } from '../learn/TermText';
 import { Button } from '../ui/components';
 import { display, nextField, parseField, toText, type FieldText } from './engine';
-import type { Values, WizardDef, WizardField } from './types';
+import type { ResultLine, Values, WizardDef, WizardField, WorkFormRow } from './types';
 
 interface Props {
   wizards: WizardDef[];
@@ -18,6 +20,8 @@ interface Props {
   /** Show the paper step for each input (learning mode). */
   learning: boolean;
   onPlot(objects: PlotObject[]): void;
+  /** A wizard to open with values, for example from a worked example. `key` changes for each request. */
+  open?: { wizard: string; values: Values; key: number } | null;
 }
 
 const PLACEHOLDERS: Partial<Record<WizardField['kind'], string>> = {
@@ -68,9 +72,13 @@ function StepInput(props: {
   return (
     <form class={`wizard-step${error ? ' field-error' : ''}`} onSubmit={submit}>
       <p id={`${id}-help`} class="t-small">
-        {field.help}
+        <TermText text={field.help} />
       </p>
-      {learning && field.paper && <p class="t-small paper-step">On paper: {field.paper}</p>}
+      {learning && field.paper && (
+        <p class="t-small paper-step">
+          On paper: <TermText text={field.paper} />
+        </p>
+      )}
       {field.kind === 'position' ? (
         <div class="field-grid two">
           <div class="field">
@@ -160,16 +168,131 @@ function StepInput(props: {
   );
 }
 
+function WorkSteps({ work }: { work: string[] }) {
+  return (
+    <>
+      <h4 class="t-label section-title work-title">THE WORK</h4>
+      <ol class="steps t-body">
+        {work.map((w, i) => (
+          <li key={i}>
+            <TermText text={w} />
+          </li>
+        ))}
+      </ol>
+    </>
+  );
+}
+
+/** The paper work form, filled line by line (EDU-03). */
+function WorkForm({ rows }: { rows: WorkFormRow[] }) {
+  return (
+    <div class="work-form" role="region" aria-label="Work form">
+      <h4 class="t-label section-title">WORK FORM</h4>
+      <table class="t-small">
+        <tbody>
+          {rows.map((r, i) => (
+            <Fragment key={i}>
+              {r.section && (
+                <tr class="work-form-section">
+                  <th colSpan={2} scope="colgroup" class="t-label">
+                    {r.section}
+                  </th>
+                </tr>
+              )}
+              <tr class={r.value === undefined ? 'is-empty' : undefined}>
+                <th scope="row">
+                  <TermText text={r.label} />
+                </th>
+                <td class="t-data">{r.value ?? '—'}</td>
+              </tr>
+            </Fragment>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+/** Check mode (EDU-04): the user types each result, and the app marks it. */
+function CheckForm({ lines, work }: { lines: ResultLine[]; work: string[] }) {
+  const [texts, setTexts] = useState<Record<string, string>>({});
+  const [checked, setChecked] = useState<Record<string, CheckResult> | null>(null);
+  const baseId = useId();
+  const run = (e: Event) => {
+    e.preventDefault();
+    const out: Record<string, CheckResult> = {};
+    for (const l of lines) if (l.check) out[l.label] = checkValue(l.check, texts[l.label] ?? '');
+    setChecked(out);
+  };
+  const correct = checked ? Object.values(checked).filter((c) => c.status === 'correct').length : 0;
+  const total = lines.filter((l) => l.check).length;
+  return (
+    <form class="check-form" onSubmit={run} data-testid="check-form">
+      <p class="t-small">Calculate each value on paper. Type it, and then select Check.</p>
+      {lines.map((l, i) => {
+        const id = `${baseId}-${i}`;
+        const c = checked?.[l.label];
+        if (!l.check) {
+          return (
+            <div key={l.label} class="check-line">
+              <span class="t-label">{l.label}</span>
+              <span class="t-data">{checked ? l.value : '…'}</span>
+            </div>
+          );
+        }
+        return (
+          <div key={l.label} class={`check-line field${c && c.status !== 'correct' ? ' field-error' : ''}`}>
+            <label class="t-label" for={id}>
+              {l.label}
+            </label>
+            <input
+              id={id}
+              class="t-data field-input"
+              value={texts[l.label] ?? ''}
+              onInput={(e) => setTexts({ ...texts, [l.label]: (e.currentTarget as HTMLInputElement).value })}
+              aria-describedby={c ? `${id}-mark` : undefined}
+            />
+            {c && (
+              <p id={`${id}-mark`} class={`check-mark t-small is-${c.status}`} role="status">
+                {c.status === 'correct'
+                  ? `Correct. ${l.value}`
+                  : c.status === 'wrong'
+                    ? `Not correct. The correct value is ${l.value}. Your difference: ${c.difference}.`
+                    : c.status === 'empty'
+                      ? `No value. The correct value is ${l.value}.`
+                      : c.hint}
+              </p>
+            )}
+          </div>
+        );
+      })}
+      <div class="row-actions">
+        <Button type="submit" variant="primary">
+          Check
+        </Button>
+        {checked && (
+          <p class="t-ui-strong" role="status">
+            {correct} of {total} correct
+          </p>
+        )}
+      </div>
+      {checked && <WorkSteps work={work} />}
+    </form>
+  );
+}
+
 function RunWizard(props: {
   def: WizardDef;
   setup: SheetSetup;
   selectedPosition: Position | null;
   learning: boolean;
+  initial?: Values;
   onPlot(objects: PlotObject[]): void;
   onClose(): void;
 }) {
   const { def, setup } = props;
-  const [values, setValues] = useState<Values>({});
+  const [values, setValues] = useState<Values>(props.initial ?? {});
+  const [checkMode, setCheckMode] = useState(false);
   const [editing, setEditing] = useState<string | null>(null);
   const [plotted, setPlotted] = useState(false);
   const fields = def.fields(values);
@@ -195,6 +318,10 @@ function RunWizard(props: {
           {def.title}
         </h3>
         <p class="t-small muted">{def.summary}</p>
+        <label class="checkbox t-small">
+          <input type="checkbox" checked={checkMode} onChange={(e) => setCheckMode((e.currentTarget as HTMLInputElement).checked)} />
+          Check mode: I calculate the results, and the app checks them
+        </label>
       </div>
       <ol class="wizard-steps">
         {fields.map((f, i) => {
@@ -228,6 +355,7 @@ function RunWizard(props: {
           );
         })}
       </ol>
+      {props.learning && def.workForm && <WorkForm rows={def.workForm(values)} />}
       {result && (
         <div class="wizard-result" role="region" aria-label="Result">
           {result.error ? (
@@ -238,20 +366,21 @@ function RunWizard(props: {
           ) : (
             <>
               <h4 class="t-label section-title">RESULT</h4>
-              <dl class="figures" data-testid="wizard-result">
-                {result.lines.map((l) => (
-                  <Fragment key={l.label}>
-                    <dt class="t-label">{l.label}</dt>
-                    <dd class="t-data">{l.value}</dd>
-                  </Fragment>
-                ))}
-              </dl>
-              <h4 class="t-label section-title work-title">THE WORK</h4>
-              <ol class="steps t-body">
-                {result.work.map((w, i) => (
-                  <li key={i}>{w}</li>
-                ))}
-              </ol>
+              {checkMode && result.lines.some((l) => l.check) ? (
+                <CheckForm key={JSON.stringify(values)} lines={result.lines} work={result.work} />
+              ) : (
+                <>
+                  <dl class="figures" data-testid="wizard-result">
+                    {result.lines.map((l) => (
+                      <Fragment key={l.label}>
+                        <dt class="t-label">{l.label}</dt>
+                        <dd class="t-data">{l.value}</dd>
+                      </Fragment>
+                    ))}
+                  </dl>
+                  <WorkSteps work={result.work} />
+                </>
+              )}
               <div class="row-actions">
                 {result.plot && !plotted && (
                   <Button
@@ -292,20 +421,28 @@ function RunWizard(props: {
   );
 }
 
-export function WizardPanel({ wizards, setup, selectedPosition, learning, onPlot }: Props) {
-  const [active, setActive] = useState<string | null>(null);
+export function WizardPanel({ wizards, setup, selectedPosition, learning, onPlot, open }: Props) {
+  const [active, setActive] = useState<string | null>(open?.wizard ?? null);
+  const [openKey, setOpenKey] = useState(open?.key);
+  const [initial, setInitial] = useState<Values | undefined>(open?.values);
+  if (open && open.key !== openKey) {
+    setOpenKey(open.key);
+    setActive(open.wizard);
+    setInitial(open.values);
+  }
   const def = wizards.find((w) => w.id === active);
   if (def) {
     return (
       <div class="side-body">
         <RunWizard
-          key={def.id}
+          key={`${def.id}-${initial ? openKey : 'new'}`}
+          initial={initial}
           def={def}
           setup={setup}
           selectedPosition={selectedPosition}
           learning={learning}
           onPlot={onPlot}
-          onClose={() => setActive(null)}
+          onClose={() => (setActive(null), setInitial(undefined))}
         />
       </div>
     );
