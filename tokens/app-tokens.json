@@ -1,0 +1,40 @@
+{
+  "note": "App tokens. Each value is a reference to a design-system token, in the form {token} or {token@theme}. Do not type color values here.",
+  "color": [
+    {
+      "name": "sheet-ground",
+      "usage": "Ground of the plotting sheet. White printed stock in Paper and Night (PLT-21). Black in Helm (spec Q1 decision).",
+      "value": { "light": "{paper-raised@light}", "dark": "{paper-raised@light}", "helm": "{paper@helm}" }
+    },
+    {
+      "name": "sheet-line",
+      "usage": "Printed lines on the sheet: parallels, meridians, rose and scales.",
+      "value": { "light": "{mark-black}", "dark": "{mark-black}", "helm": "{ink@helm}" }
+    },
+    {
+      "name": "sheet-line-muted",
+      "usage": "Minor printed ticks on the sheet.",
+      "value": { "light": "{ink-muted@light}", "dark": "{ink-muted@light}", "helm": "{rule-strong@helm}" }
+    },
+    {
+      "name": "sheet-ink",
+      "usage": "User plot work and labels on the sheet (pencil grey).",
+      "value": { "light": "{ink@light}", "dark": "{ink@light}", "helm": "{ink@helm}" }
+    },
+    {
+      "name": "sheet-highlight",
+      "usage": "The current or selected object on the sheet (SiGe one-highlight pattern).",
+      "value": { "light": "{data-1@light}", "dark": "{data-1@light}", "helm": "{data-1@helm}" }
+    },
+    {
+      "name": "sheet-construction",
+      "usage": "Construction lines in learning mode, dashed.",
+      "value": { "light": "{data-2@light}", "dark": "{data-2@light}", "helm": "{data-2@helm}" }
+    },
+    {
+      "name": "sheet-frame",
+      "usage": "1px frame around the printed sheet.",
+      "value": { "light": "{rule@light}", "dark": "{rule@dark}", "helm": "{rule-strong@helm}" }
+    }
+  ]
+}
