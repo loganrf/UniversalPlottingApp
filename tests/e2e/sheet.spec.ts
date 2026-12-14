@@ -51,3 +51,11 @@ test('has no accessibility violations in the app chrome (TST-03)', async ({ page
   const results = await new AxeBuilder({ page }).exclude('[data-testid="sheet"]').analyze();
   expect(results.violations.map((v) => `${v.id}: ${v.help}`)).toEqual([]);
 });
+
+test('places a point with one finger when a drawing tool is active (UI-01)', async ({ page, hasTouch }) => {
+  test.skip(!hasTouch, 'Touch devices only.');
+  await page.getByRole('button', { name: /^Point and label/ }).click();
+  const box = (await page.getByTestId('sheet').boundingBox())!;
+  await page.touchscreen.tap(box.x + box.width / 2 + 20, box.y + box.height / 2 + 20);
+  await expect(page.getByTestId('sheet').locator('.plot-obj')).toHaveCount(1);
+});

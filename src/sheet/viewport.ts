@@ -37,10 +37,17 @@ export function fitViewport(size: ScreenSize): Viewport {
   return { cx: 0, cy: 0, scale: fitScale(size) };
 }
 
+/**
+ * Keep the zoom in range, and keep the sheet in the view. A view edge can go
+ * past the sheet edge by FIT_MARGIN only, so that a pan does not show an empty
+ * screen. When the view is larger than the sheet, the sheet stays in the center.
+ */
 export function clampViewport(v: Viewport, size: ScreenSize): Viewport {
   const scale = Math.min(Math.max(v.scale, fitScale(size)), MAX_SCALE);
-  const cx = Math.min(Math.max(v.cx, -SHEET_LAYOUT.halfWidth), SHEET_LAYOUT.halfWidth);
-  const cy = Math.min(Math.max(v.cy, -SHEET_LAYOUT.halfHeight), SHEET_LAYOUT.halfHeight);
+  const limitX = Math.max(0, SHEET_LAYOUT.halfWidth + FIT_MARGIN - size.width / 2 / scale);
+  const limitY = Math.max(0, SHEET_LAYOUT.halfHeight + FIT_MARGIN - size.height / 2 / scale);
+  const cx = Math.min(Math.max(v.cx, -limitX), limitX);
+  const cy = Math.min(Math.max(v.cy, -limitY), limitY);
   return { cx, cy, scale };
 }
 

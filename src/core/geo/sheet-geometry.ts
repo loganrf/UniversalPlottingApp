@@ -31,7 +31,7 @@ export const SHEET_LAYOUT = {
   /** Printed parallels, in whole degrees from the mid-latitude (PLT-01). */
   parallels: [-1, 0, 1],
   /** Position of the oblique longitude scale (lower right corner), sheet units. */
-  obliqueScale: { x: 38, y: -88, width: 60, height: 32 },
+  obliqueScale: { x: 36, y: -84, width: 60, height: 28 },
   /** Mid-latitude limit. Above this, meridians are too close together for a useful sheet. */
   maxMidLat: 80,
 } as const;

@@ -95,11 +95,11 @@ function ObliqueScale({ midLat }: { midLat: number }) {
       <path class="sheet-ink mid" d={`M${f(x)} ${f(-(y + hm))}L${f(x + wm)} ${f(-(y + hm))}`} />
       <path class="sheet-ink hair" d={rowTicks.join('')} />
       {[0, 10, 20, 30, 40, 50, 60].map((m) => (
-        <text key={m} class="sheet-text small" x={x + m} y={-y + 4.2} text-anchor="middle">
+        <text key={m} class="sheet-text small" x={x + m} y={-y + 3.8} text-anchor="middle">
           {m}′
         </text>
       ))}
-      <text class="sheet-text small" x={x + width / 2} y={-y + 7.6} text-anchor="middle">
+      <text class="sheet-text small" x={x + width / 2} y={-y + 6.6} text-anchor="middle">
         LONGITUDE SCALE · MINUTES
       </text>
     </g>
