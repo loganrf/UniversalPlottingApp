@@ -99,13 +99,84 @@ test('shows the error in hand mode (TL-13)', async ({ page }) => {
   await expect(page.getByRole('status').filter({ hasText: 'The typed course is 090° T' })).toBeVisible();
 });
 
-test('lays the plotter and the dividers on the sheet (TL-03, TL-04)', async ({ page }) => {
-  const c = await center(page);
-  await page.getByRole('button', { name: 'Plotter' }).click();
-  await drag(page, c, { x: c.x, y: c.y - 60 });
-  await expect(page.getByTestId('plotter-direction')).toHaveText('000° T / 180° T');
+test('puts the plotter, the dividers and the measure on the sheet and takes them off (TL-03, TL-04)', async ({ page }) => {
+  const plotter = page.getByRole('button', { name: 'Plotter' });
+  await expect(plotter).toHaveAttribute('aria-pressed', 'false');
+  await plotter.click();
+  await expect(plotter).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByTestId('plotter')).toHaveCount(1);
+  const course = page.getByLabel('PLOTTER COURSE');
+  await course.fill('045');
+  await course.press('Enter');
+  await expect(page.getByTestId('plotter-direction')).toHaveText('045° T / 225° T');
+
   await page.getByRole('button', { name: 'Dividers' }).click();
-  await page.getByLabel('SPREAD').first().fill('10');
-  await drag(page, { x: c.x - 40, y: c.y + 40 }, { x: c.x - 10, y: c.y + 40 });
+  const spread = page.getByLabel('DIVIDERS SPREAD');
+  await spread.fill('10');
+  await spread.press('Enter');
   await expect(page.getByTestId('dividers-spread')).toHaveText('10.0 nm');
+
+  await page.getByRole('button', { name: 'Measure' }).click();
+  await expect(page.getByTestId('measure')).toHaveCount(1);
+
+  // A second click takes the tool off the sheet. The other tools stay.
+  await plotter.click();
+  await expect(plotter).toHaveAttribute('aria-pressed', 'false');
+  await expect(page.getByTestId('plotter')).toHaveCount(0);
+  await expect(page.getByTestId('dividers')).toHaveCount(1);
+  await page.getByRole('button', { name: 'Measure' }).click();
+  await expect(page.getByTestId('measure')).toHaveCount(0);
+  // The plot tool does not change.
+  await expect(page.getByRole('button', { name: 'Pan and select' })).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('drags a tool on the sheet with any plot tool (TL-03)', async ({ page }) => {
+  await page.getByRole('button', { name: 'Plotter' }).click();
+  await page.getByRole('button', { name: 'Point and label' }).click();
+  const handle = (await page.locator('[data-testid="plotter"] .tool-handle').last().boundingBox())!;
+  const pivot = (await page.locator('[data-testid="plotter"] .tool-pivot').boundingBox())!;
+  const p = { x: pivot.x + pivot.width / 2, y: pivot.y + pivot.height / 2 };
+  await drag(page, { x: handle.x + handle.width / 2, y: handle.y + handle.height / 2 }, { x: p.x + 80, y: p.y });
+  await expect(page.getByTestId('plotter-direction')).toHaveText('090° T / 270° T');
+  // The drag moved the plotter. It did not plot a point.
+  await openPanel(page);
+  await expect(page.getByText('The sheet has no plot objects.')).toBeVisible();
+});
+
+test('erases more than one object in one step, and undo restores them', async ({ page }) => {
+  await page.getByRole('button', { name: 'Point and label' }).click();
+  const c = await center(page);
+  for (const dx of [-60, 0, 60]) await page.mouse.click(c.x + dx, c.y + 50);
+  await openPanel(page);
+  const list = page.getByRole('list', { name: 'Plot objects' });
+  await expect(list.getByRole('listitem')).toHaveCount(3);
+
+  await page.getByRole('checkbox', { name: 'Mark all' }).check();
+  await page.getByRole('button', { name: 'Erase 3 marked' }).click();
+  await expect(page.getByText('The sheet has no plot objects.')).toBeVisible();
+  await expect(page.getByRole('status').filter({ hasText: '3 objects are erased.' })).toBeVisible();
+
+  await closePanel(page);
+  await page.getByRole('button', { name: 'Undo' }).first().click();
+  await openPanel(page);
+  await expect(list.getByRole('listitem')).toHaveCount(3);
+  const marks = list.getByRole('checkbox');
+  await marks.nth(0).check();
+  await marks.nth(2).check();
+  await page.getByRole('button', { name: 'Erase 2 marked' }).click();
+  await expect(list.getByRole('listitem')).toHaveCount(1);
+});
+
+test('keeps the app in the screen when a field gets focus (UI-02)', async ({ page }, testInfo) => {
+  await page.getByRole('button', { name: 'Pencil' }).click();
+  await page.getByRole('button', { name: 'Dividers' }).click();
+  const time = page.getByLabel('TIME · UTC');
+  await time.click();
+  // A wide options bar scrolls inside itself. It must not push the app to the side.
+  expect(await page.evaluate(() => document.querySelector('.app')!.scrollLeft)).toBe(0);
+  expect(await page.evaluate(() => document.querySelector('.app')!.scrollWidth)).toBeLessThanOrEqual(page.viewportSize()!.width);
+  // iOS zooms the page for a field with text smaller than 16 px.
+  if (testInfo.project.name !== 'desktop') {
+    expect(parseFloat(await time.evaluate((e) => getComputedStyle(e).fontSize))).toBeGreaterThanOrEqual(16);
+  }
 });

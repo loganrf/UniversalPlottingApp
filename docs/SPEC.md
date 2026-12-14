@@ -106,6 +106,8 @@ The tools copy the paper tools. They must feel like the paper tools, but they ma
 - `TL-10` Symbols follow standard plotting practice: DR as a half circle, EP as a square, fix as a circle, AP as a small dot with a label. Lines get labels for time above and course or Zn below.
 - `TL-11` Every object has a time, a type, and the inputs that made it. The user can edit the inputs, and the app moves the object.
 - `TL-12` Undo and redo for all actions. At least 100 steps.
+- `TL-14` The toolbar has two clearly separate groups. "Tools" has the navigation tools: plotter, dividers and measure (TL-03, TL-04, TL-07). They do not make plot objects. Each button puts its tool on the sheet or takes it off the sheet. The user can drag a tool that is on the sheet with any plot tool. "Plot" has the tools that make, select and erase plot objects: pan and select, pencil, compass, point and eraser. One plot tool is active at a time.
+- `TL-15` In the object list, the user can mark more than one object and erase all of them in one step. One undo restores all of them.
 - `TL-13` "Exact" and "hand" modes. Exact mode snaps to typed values. Hand mode lets the user place tools freely, to practice the paper skill. The app shows the error against the exact value after the user finishes.
 
 ## 6. Navigation functions

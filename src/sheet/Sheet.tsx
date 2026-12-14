@@ -22,6 +22,8 @@ export interface SheetHandle {
   zoomIn(): void;
   zoomOut(): void;
   fit(): void;
+  /** The sheet point at the center of the view, and the scale. */
+  center(): { x: number; y: number; scale: number };
 }
 
 export interface DrawEvent {
@@ -42,6 +44,8 @@ export interface SheetProps {
   /** True when one finger pans also with a drawing tool. Then only a mouse or a stylus draws. */
   fingerPans?: boolean;
   onDraw?(e: DrawEvent): void;
+  /** True when a pointer down at p grabs a tool on the sheet. Then the pointer drags the tool, also with no drawing tool. */
+  grabs?(p: SheetPoint, scale: number): boolean;
   /** A tap or click with no drag, when no tool draws. */
   onTap?(p: SheetPoint, scale: number): void;
   /** SVG content on top of the sheet: plot objects and tools. */
@@ -54,7 +58,7 @@ const ZOOM_STEP = 1.5;
 const KEY_PAN_PX = 60;
 
 export const Sheet = forwardRef<SheetHandle, SheetProps>(function Sheet(
-  { setup, showConstruction, onPointerPosition, onScaleChange, drawing, fingerPans, onDraw, onTap, renderOverlay },
+  { setup, showConstruction, onPointerPosition, onScaleChange, drawing, fingerPans, onDraw, grabs, onTap, renderOverlay },
   ref,
 ) {
   const drawPointer = useRef<number | null>(null);
@@ -62,6 +66,8 @@ export const Sheet = forwardRef<SheetHandle, SheetProps>(function Sheet(
   const hostRef = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState<ScreenSize>({ width: 800, height: 600 });
   const [view, setView] = useState<Viewport>(() => fitViewport({ width: 800, height: 600 }));
+  const viewRef = useRef(view);
+  viewRef.current = view;
   const sizeRef = useRef(size);
   const fittedRef = useRef(true);
   const pointers = useRef(new Map<number, { x: number; y: number }>());
@@ -94,6 +100,7 @@ export const Sheet = forwardRef<SheetHandle, SheetProps>(function Sheet(
       zoomIn: () => update((v, s) => zoomAt(v, s, ZOOM_STEP, s.width / 2, s.height / 2)),
       zoomOut: () => update((v, s) => zoomAt(v, s, 1 / ZOOM_STEP, s.width / 2, s.height / 2)),
       fit: () => update((_v, s) => fitViewport(s), true),
+      center: () => ({ x: viewRef.current.cx, y: viewRef.current.cy, scale: viewRef.current.scale }),
     }),
     [update],
   );
@@ -116,7 +123,8 @@ export const Sheet = forwardRef<SheetHandle, SheetProps>(function Sheet(
     (e.currentTarget as Element).setPointerCapture(e.pointerId);
     const p = local(e);
     reportPosition(p);
-    const canDraw = drawing && (e.pointerType !== 'touch' || !fingerPans);
+    const grab = pointers.current.size === 0 && !!grabs?.(screenToSheet(view, size, p.x, p.y), view.scale);
+    const canDraw = grab || (drawing && (e.pointerType !== 'touch' || !fingerPans));
     if (canDraw && pointers.current.size === 0 && drawPointer.current === null) {
       drawPointer.current = e.pointerId;
       draw('down', p);

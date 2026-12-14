@@ -1,5 +1,23 @@
 # Changelog
 
+## 1.1.0
+
+### New
+
+- Navigation tools on the sheet (TL-14): the plotter, dividers and measure buttons now put the tool on the sheet, or take it off the sheet. A new tool goes near the center of the view. Shortcuts R, D and M do the same.
+- You can drag a tool that is on the sheet with any plot tool, as on paper. Drag the plotter body to move it and an end to turn it. Drag a dividers leg to open it and the hinge to move it. Drag an end of the measure line.
+- The controls of the last tool that you used show in a second row above the sheet: a typed plotter course, a typed dividers spread, Step off, Center on rose, and the measure bearing and range.
+- The toolbar has two separate groups: TOOLS (plotter, dividers, measure) and PLOT (pan and select, pencil, compass, point, eraser).
+- Erase more than one object (TL-15): in Plot > object list, mark objects or Mark all, then Erase marked. One undo restores all of them.
+
+### Fixes
+
+- iPhone and iPad: the page no longer zooms in when you tap a text field, for example TIME · UTC. On a touch screen, text fields now use 16 px text. iOS zooms the page for smaller text and does not zoom back. You can still zoom the page with two fingers.
+
+### Changes
+
+- You no longer make the plotter, dividers or measure line with a drag on the sheet. Put the tool on the sheet with its button, then drag it.
+
 ## 1.0.2
 
 ### Fixes
