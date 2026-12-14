@@ -21,7 +21,6 @@ import {
   angleDiff,
   courseOf,
   dist,
-  distToSegment,
   hitTest,
   lineAngleDiff,
   lineEnds,
@@ -30,26 +29,40 @@ import {
   toPosition,
   vectorOf,
 } from './geometry';
-import { PLOTTER, type DividersState, type PlotterState, type ToolId, type ToolOptions } from './tools';
+import {
+  PLOTTER,
+  type DividersState,
+  type InstrumentId,
+  type MeasureState,
+  type PlotterState,
+  type ToolId,
+  type ToolOptions,
+  type ViewCenter,
+} from './tools';
 
 const SNAP_PX = 10;
 const HIT_PX = 10;
 const HANDLE_PX = 14;
 const PLOTTER_SNAP_DEG = 3;
+/** The pencil draws along the plotter edge. So a grab of the plotter body must be this far from the edge. */
+const EDGE_PX = 6;
+/** The size of a new instrument on the screen. */
+const NEW_PX = 80;
 
 const f = (n: number) => n.toFixed(3);
 
 type Gesture =
   | { kind: 'line'; a: SheetPoint; b: SheetPoint; course: number; length: number }
   | { kind: 'circle'; c: SheetPoint; r: number }
-  | { kind: 'measure'; a: SheetPoint; b: SheetPoint }
-  | { kind: 'plotter-new'; start: SheetPoint }
+  | { kind: 'measure-end'; end: 'a' | 'b' }
   | { kind: 'plotter-move'; offset: SheetPoint }
   | { kind: 'plotter-rotate' }
-  | { kind: 'dividers-new'; a: SheetPoint }
   | { kind: 'dividers-leg'; leg: 'a' | 'b' }
   | { kind: 'dividers-move'; last: SheetPoint }
   | { kind: 'tap' };
+
+/** The part of an instrument under the pointer. */
+type InstrumentHit = Extract<Gesture, { kind: 'measure-end' | 'plotter-rotate' | 'dividers-leg' }> | { kind: 'plotter-body' } | { kind: 'dividers-pivot' };
 
 export interface ToolsArgs {
   tool: ToolId;
@@ -67,7 +80,9 @@ export function useTools({ tool, options, sheet, selectedId, commit, select, not
   const [gesture, setGesture] = useState<Gesture | null>(null);
   const [plotter, setPlotter] = useState<PlotterState | null>(null);
   const [dividers, setDividers] = useState<DividersState | null>(null);
-  const [measure, setMeasure] = useState<{ a: SheetPoint; b: SheetPoint } | null>(null);
+  const [measure, setMeasure] = useState<MeasureState | null>(null);
+  /** The instrument that shows its options: the last one that the user put on the sheet or moved. */
+  const [focused, setFocused] = useState<InstrumentId | null>(null);
   const gestureRef = useRef<Gesture | null>(null);
 
   const exact = options.mode === 'exact';
@@ -139,18 +154,25 @@ export function useTools({ tool, options, sheet, selectedId, commit, select, not
     }
   }
 
-  function plotterHit(p: SheetPoint, scale: number): 'rotate' | 'body' | null {
+  /** The instrument part under p, if there is one (TL-03, TL-04). */
+  function instrumentHit(p: SheetPoint, scale: number): InstrumentHit | null {
+    if (measure && dist(p, measure.b) * scale <= HANDLE_PX) return { kind: 'measure-end', end: 'b' };
+    if (measure && dist(p, measure.a) * scale <= HANDLE_PX) return { kind: 'measure-end', end: 'a' };
+    if (dividers && dist(p, dividers.a) * scale <= HANDLE_PX) return { kind: 'dividers-leg', leg: 'a' };
+    if (dividers && dist(p, dividers.b) * scale <= HANDLE_PX) return { kind: 'dividers-leg', leg: 'b' };
+    if (dividers && dist(p, dividersApex(dividers, scale)) * scale <= HANDLE_PX) return { kind: 'dividers-pivot' };
     if (!plotter) return null;
     const P = { x: plotter.x, y: plotter.y };
     const u = vectorOf(plotter.course, 1);
     const n = vectorOf(plotter.course + 90, 1);
     const half = PLOTTER.length / 2;
-    if (dist(p, add(P, vectorOf(plotter.course, half))) * scale <= HANDLE_PX) return 'rotate';
-    if (dist(p, add(P, vectorOf(plotter.course, -half))) * scale <= HANDLE_PX) return 'rotate';
+    if (dist(p, add(P, vectorOf(plotter.course, half))) * scale <= HANDLE_PX) return { kind: 'plotter-rotate' };
+    if (dist(p, add(P, vectorOf(plotter.course, -half))) * scale <= HANDLE_PX) return { kind: 'plotter-rotate' };
     const d = sub(p, P);
     const t = d.x * u.x + d.y * u.y;
     const s = d.x * n.x + d.y * n.y;
-    return Math.abs(t) <= half && s >= 0 && s <= PLOTTER.width ? 'body' : null;
+    const edge = Math.min(EDGE_PX / scale, PLOTTER.width * 0.4);
+    return Math.abs(t) <= half && s >= edge && s <= PLOTTER.width ? { kind: 'plotter-body' } : null;
   }
 
   function onDraw(e: DrawEvent) {
@@ -161,6 +183,32 @@ export function useTools({ tool, options, sheet, selectedId, commit, select, not
       return;
     }
     if (e.phase === 'down') {
+      // An instrument on the sheet moves with any tool, as on paper.
+      const hit = instrumentHit(p, scale);
+      if (hit) {
+        switch (hit.kind) {
+          case 'measure-end':
+            setFocused('measure');
+            set(hit);
+            return;
+          case 'dividers-leg':
+            setFocused('dividers');
+            set(hit);
+            return;
+          case 'dividers-pivot':
+            setFocused('dividers');
+            set({ kind: 'dividers-move', last: p });
+            return;
+          case 'plotter-rotate':
+            setFocused('plotter');
+            set(hit);
+            return;
+          case 'plotter-body':
+            setFocused('plotter');
+            set({ kind: 'plotter-move', offset: sub({ x: plotter!.x, y: plotter!.y }, p) });
+            return;
+        }
+      }
       switch (tool) {
         case 'pencil': {
           const a = snap(p, scale);
@@ -170,34 +218,6 @@ export function useTools({ tool, options, sheet, selectedId, commit, select, not
         case 'compass': {
           const c = snap(p, scale);
           set({ kind: 'circle', c, r: exact && typedRadius !== null ? typedRadius : 0 });
-          return;
-        }
-        case 'measure': {
-          const a = snap(p, scale);
-          set({ kind: 'measure', a, b: a });
-          return;
-        }
-        case 'plotter': {
-          const hit = plotterHit(p, scale);
-          if (hit === 'rotate') set({ kind: 'plotter-rotate' });
-          else if (hit === 'body' && plotter) set({ kind: 'plotter-move', offset: sub({ x: plotter.x, y: plotter.y }, p) });
-          else {
-            const a = snap(p, scale);
-            setPlotter({ x: a.x, y: a.y, course: exact && typedCourse !== null ? typedCourse : plotter?.course ?? 0 });
-            set({ kind: 'plotter-new', start: a });
-          }
-          return;
-        }
-        case 'dividers': {
-          if (dividers && dist(p, dividers.a) * scale <= HANDLE_PX) set({ kind: 'dividers-leg', leg: 'a' });
-          else if (dividers && dist(p, dividers.b) * scale <= HANDLE_PX) set({ kind: 'dividers-leg', leg: 'b' });
-          else if (dividers && distToSegment(p, dividers.a, dividers.b) * scale <= HIT_PX) {
-            set({ kind: 'dividers-move', last: p });
-          } else {
-            const a = snap(p, scale);
-            setDividers({ a, b: a });
-            set({ kind: 'dividers-new', a });
-          }
           return;
         }
         default:
@@ -216,13 +236,8 @@ export function useTools({ tool, options, sheet, selectedId, commit, select, not
         case 'circle':
           if (!(exact && typedRadius !== null)) set({ ...g, r: dist(g.c, snap(p, scale)) });
           return;
-        case 'measure':
-          set({ ...g, b: snap(p, scale) });
-          return;
-        case 'plotter-new':
-          if (!(exact && typedCourse !== null) && dist(g.start, p) * scale > 4) {
-            setPlotter({ x: g.start.x, y: g.start.y, course: courseOf(sub(p, g.start)) });
-          }
+        case 'measure-end':
+          if (measure) setMeasure({ ...measure, [g.end]: snap(p, scale) });
           return;
         case 'plotter-move':
           if (plotter) setPlotter({ ...plotter, ...add(p, g.offset) });
@@ -234,12 +249,6 @@ export function useTools({ tool, options, sheet, selectedId, commit, select, not
             setPlotter({ ...plotter, course: angleDiff(c, plotter.course) <= 90 ? c : norm360(c + 180) });
           }
           return;
-        case 'dividers-new': {
-          let b = snap(p, scale);
-          if (exact && typedDistance !== null && dist(g.a, p) > 0) b = add(g.a, vectorOf(courseOf(sub(p, g.a)), typedDistance));
-          setDividers({ a: g.a, b });
-          return;
-        }
         case 'dividers-leg':
           if (dividers) setDividers({ ...dividers, [g.leg]: snap(p, scale) });
           return;
@@ -276,9 +285,6 @@ export function useTools({ tool, options, sheet, selectedId, commit, select, not
         select(o.id);
         return;
       }
-      case 'measure':
-        setMeasure({ a: g.a, b: snap(p, scale) });
-        return;
       case 'tap': {
         if (tool === 'point') {
           const at = snap(p, scale);
@@ -312,6 +318,45 @@ export function useTools({ tool, options, sheet, selectedId, commit, select, not
     select(hit ? hit.id : null);
   }
 
+  /** Pointer down at p grabs an instrument. Then the sheet must not pan. */
+  function grabs(p: SheetPoint, scale: number) {
+    return instrumentHit(p, scale) !== null;
+  }
+
+  function isOn(id: InstrumentId) {
+    return (id === 'plotter' ? plotter : id === 'dividers' ? dividers : measure) !== null;
+  }
+
+  /** Put an instrument on the sheet near the view center, or take it off the sheet. */
+  function toggle(id: InstrumentId, at: ViewCenter) {
+    const k = NEW_PX / at.scale;
+    if (isOn(id)) {
+      if (id === 'plotter') setPlotter(null);
+      else if (id === 'dividers') setDividers(null);
+      else setMeasure(null);
+      const others = (['plotter', 'dividers', 'measure'] as const).filter((x) => x !== id && isOn(x));
+      setFocused(others[others.length - 1] ?? null);
+      return;
+    }
+    if (id === 'plotter') setPlotter({ x: at.x - k * 0.75, y: at.y, course: 0 });
+    else if (id === 'dividers') setDividers({ a: { x: at.x + k * 0.25, y: at.y + k / 2 }, b: { x: at.x + k * 1.25, y: at.y + k / 2 } });
+    else setMeasure({ a: { x: at.x + k * 0.25, y: at.y - k * 0.75 }, b: { x: at.x + k * 1.25, y: at.y - k * 0.75 } });
+    setFocused(id);
+  }
+
+  /** Turn the plotter to a typed direction (TL-03). */
+  function setPlotterCourse(course: number) {
+    if (plotter) setPlotter({ ...plotter, course: norm360(course) });
+  }
+
+  /** Open the dividers to a typed spread. Leg a stays (TL-04). */
+  function setDividersSpread(nm: number) {
+    if (!dividers) return;
+    const v = sub(dividers.b, dividers.a);
+    const course = dist(dividers.a, dividers.b) > 0 ? courseOf(v) : 90;
+    setDividers({ a: dividers.a, b: add(dividers.a, vectorOf(course, nm)) });
+  }
+
   /** Step the dividers along their line by one spread (TL-04). */
   function stepDividers() {
     if (!dividers) return;
@@ -342,9 +387,7 @@ export function useTools({ tool, options, sheet, selectedId, commit, select, not
             <ToolLabel at={gesture.c} scale={scale} text={`R ${gesture.r.toFixed(1)} nm`} />
           </g>
         )}
-        {(gesture?.kind === 'measure' ? gesture : measure) && (
-          <MeasureView m={(gesture?.kind === 'measure' ? gesture : measure)!} scale={scale} />
-        )}
+        {measure && <MeasureView m={measure} scale={scale} />}
         {plotter && <PlotterView plotter={plotter} scale={scale} />}
         {dividers && <DividersView d={dividers} scale={scale} />}
       </g>
@@ -354,17 +397,18 @@ export function useTools({ tool, options, sheet, selectedId, commit, select, not
   return {
     onDraw,
     onTap,
+    grabs,
     renderOverlay,
     plotter,
     dividers,
     measure,
+    focused,
+    isOn,
+    toggle,
+    setPlotterCourse,
+    setDividersSpread,
     stepDividers,
     plotterToRose,
-    clearTools: () => {
-      setPlotter(null);
-      setDividers(null);
-      setMeasure(null);
-    },
   };
 }
 
@@ -376,12 +420,14 @@ function ToolLabel({ at, scale, text }: { at: SheetPoint; scale: number; text: s
   );
 }
 
-function MeasureView({ m, scale }: { m: { a: SheetPoint; b: SheetPoint }; scale: number }) {
+function MeasureView({ m, scale }: { m: MeasureState; scale: number }) {
   const v = sub(m.b, m.a);
   const d = dist(m.a, m.b);
   return (
     <g class="tool-measure" data-testid="measure">
       <path class="tool-line" d={`M${f(m.a.x)} ${f(-m.a.y)}L${f(m.b.x)} ${f(-m.b.y)}`} />
+      <circle class="tool-handle" cx={m.a.x} cy={-m.a.y} r={5 / scale} />
+      <circle class="tool-handle" cx={m.b.x} cy={-m.b.y} r={5 / scale} />
       {d > 0 && <ToolLabel at={m.b} scale={scale} text={`${formatDirection(courseOf(v))}  ${d.toFixed(1)} nm`} />}
     </g>
   );
@@ -425,17 +471,23 @@ function PlotterView({ plotter, scale }: { plotter: PlotterState; scale: number 
   );
 }
 
-function DividersView({ d, scale }: { d: DividersState; scale: number }) {
+/** The hinge of the dividers, which the user drags to move them. */
+function dividersApex(d: DividersState, scale: number): SheetPoint {
   const v = sub(d.b, d.a);
   const spread = dist(d.a, d.b);
   const mid = add(d.a, { x: v.x / 2, y: v.y / 2 });
-  const apex = spread > 0 ? add(mid, vectorOf(courseOf(v) - 90, Math.max(spread * 0.9, 30 / scale))) : mid;
+  return spread > 0 ? add(mid, vectorOf(courseOf(v) - 90, Math.max(spread * 0.9, 30 / scale))) : mid;
+}
+
+function DividersView({ d, scale }: { d: DividersState; scale: number }) {
+  const spread = dist(d.a, d.b);
+  const apex = dividersApex(d, scale);
   return (
     <g class="tool-dividers" data-testid="dividers">
       <path class="tool-line" d={`M${f(d.a.x)} ${f(-d.a.y)}L${f(apex.x)} ${f(-apex.y)}L${f(d.b.x)} ${f(-d.b.y)}`} />
       <circle class="tool-handle" cx={d.a.x} cy={-d.a.y} r={5 / scale} />
       <circle class="tool-handle" cx={d.b.x} cy={-d.b.y} r={5 / scale} />
-      <circle class="tool-pivot" cx={apex.x} cy={-apex.y} r={4 / scale} />
+      <circle class="tool-pivot" cx={apex.x} cy={-apex.y} r={5 / scale} />
       <ToolLabel at={apex} scale={scale} text={`${spread.toFixed(1)} nm`} />
     </g>
   );

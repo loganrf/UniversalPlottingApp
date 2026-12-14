@@ -3,7 +3,7 @@
  * of the selected object, which the user can edit (TL-11).
  */
 import type { ComponentChildren } from 'preact';
-import { useEffect, useId, useState } from 'preact/hooks';
+import { useEffect, useId, useRef, useState } from 'preact/hooks';
 import {
   formatDirection,
   formatLat,
@@ -25,6 +25,8 @@ interface Props {
   onSelect(id: string | null): void;
   onUpdate(o: PlotObject): void;
   onErase(id: string): void;
+  /** Erase the marked objects in one step. */
+  onEraseMany(ids: string[]): void;
   onExport(): void;
   onImport(file: File): void;
   /** Sections after the voyage file, for example the sight log. */
@@ -221,9 +223,24 @@ function KindField({ value, onChange }: { value: PointKind; onChange(v: PointKin
 }
 
 export function PlotPanel(props: Props) {
-  const { objects, selectedId, angleFormat, saveState, onSelect, onUpdate, onErase, onExport, onImport } = props;
+  const { objects, selectedId, angleFormat, saveState, onSelect, onUpdate, onErase, onEraseMany, onExport, onImport } = props;
   const selected = objects.find((o) => o.id === selectedId) ?? null;
   const fileId = useId();
+  // The objects that the user marked to erase together. Keep only the marks of objects that are on the sheet.
+  const [marked, setMarked] = useState<ReadonlySet<string>>(new Set());
+  const live = objects.filter((o) => marked.has(o.id)).map((o) => o.id);
+  const all = objects.length > 0 && live.length === objects.length;
+  const allRef = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (allRef.current) allRef.current.indeterminate = live.length > 0 && !all;
+  });
+  const mark = (id: string, on: boolean) =>
+    setMarked((m) => {
+      const next = new Set(m);
+      if (on) next.add(id);
+      else next.delete(id);
+      return next;
+    });
   return (
     <div class="side-body">
       {selected && (
@@ -247,11 +264,42 @@ export function PlotPanel(props: Props) {
         {objects.length === 0 ? (
           <p class="t-small muted">The sheet has no plot objects. Use the pencil, compass or point tool to plot.</p>
         ) : (
+          <>
+          <div class="object-bulk">
+            <label class="checkbox object-check">
+              <input
+                ref={allRef}
+                type="checkbox"
+                checked={all}
+                onChange={(e) => setMarked(new Set((e.currentTarget as HTMLInputElement).checked ? objects.map((o) => o.id) : []))}
+              />
+              <span class="t-ui">Mark all</span>
+            </label>
+            <Button
+              compact
+              icon="trash"
+              disabled={live.length === 0}
+              onClick={() => {
+                onEraseMany(live);
+                setMarked(new Set());
+              }}
+            >
+              {live.length === 0 ? 'Erase marked' : `Erase ${live.length} marked`}
+            </Button>
+          </div>
           <ul class="object-list" aria-label="Plot objects">
             {objects.map((o) => {
               const d = describe(o, angleFormat);
               return (
-                <li key={o.id}>
+                <li key={o.id} class="object-item">
+                  <label class="checkbox object-check">
+                    <input
+                      type="checkbox"
+                      aria-label={`Mark ${d.title}`}
+                      checked={marked.has(o.id)}
+                      onChange={(e) => mark(o.id, (e.currentTarget as HTMLInputElement).checked)}
+                    />
+                  </label>
                   <button
                     type="button"
                     class={`object-row${o.id === selectedId ? ' is-selected' : ''}`}
@@ -265,6 +313,7 @@ export function PlotPanel(props: Props) {
               );
             })}
           </ul>
+          </>
         )}
         <p class="t-small muted state-line" role="status" aria-live="polite">
           {saveState}

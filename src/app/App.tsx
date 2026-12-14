@@ -26,7 +26,7 @@ import {
 } from '../core/plot';
 import { Sheet, type SheetHandle } from '../sheet/Sheet';
 import { loadVoyage, saveVoyage } from '../storage/voyage-store';
-import { DEFAULT_OPTIONS, TOOLS, type ToolId, type ToolOptions } from '../tools/tools';
+import { DEFAULT_OPTIONS, INSTRUMENTS, TOOLS, type InstrumentId, type ToolId, type ToolOptions } from '../tools/tools';
 import { useTools } from '../tools/useTools';
 import { Button, Dialog, IconButton, Notice, Readout, SegmentedControl } from '../ui/components';
 import themeColors from '../ui/theme-colors.json';
@@ -174,6 +174,15 @@ export function App() {
     setNotice({ level: 'done', message: 'The object is erased.', action: { label: 'Undo', onClick: () => (doUndo(), setNotice(null)) } });
   };
 
+  /** Erase more than one object in one step. One undo restores all of them. */
+  const eraseMany = (ids: string[]) => {
+    if (ids.length === 0) return;
+    commitSheet(ids.reduce((acc, id) => removeObject(acc, id), sheet));
+    if (selectedId && ids.includes(selectedId)) setSelectedId(null);
+    const message = ids.length === 1 ? 'The object is erased.' : `${ids.length} objects are erased.`;
+    setNotice({ level: 'done', message, action: { label: 'Undo', onClick: () => (doUndo(), setNotice(null)) } });
+  };
+
   const tools = useTools({
     tool,
     options,
@@ -185,6 +194,11 @@ export function App() {
   });
 
   const chooseTool = useCallback((id: ToolId) => setTool(id), []);
+  // TL-03, TL-04: a navigation tool button puts the tool on the sheet or takes it off.
+  const toggleInstrument = (id: InstrumentId) => {
+    const at = sheetRef.current?.center();
+    if (at) tools.toggle(id, at);
+  };
 
   // UI-03: keyboard shortcuts on desktop.
   useEffect(() => {
@@ -206,7 +220,9 @@ export function App() {
       if (mod || e.altKey) return;
       const k = e.key.toUpperCase();
       const toolHit = TOOLS.find((x) => x.key === k);
+      const instrumentHit = INSTRUMENTS.find((x) => x.key === k);
       if (toolHit) chooseTool(toolHit.id);
+      else if (instrumentHit) toggleInstrument(instrumentHit.id);
       else if (k === 'L') change({ showConstruction: !settings.showConstruction });
       else if (k === 'S') setPanelOpen((o) => !o);
       else if ((e.key === 'Delete' || e.key === 'Backspace') && selectedId) erase(selectedId);
@@ -338,17 +354,39 @@ export function App() {
       )}
 
       <main class="workspace">
-        <nav class="toolbar" aria-label="Tools">
-          {TOOLS.map((t) => (
-            <IconButton
-              key={t.id}
-              icon={t.icon}
-              label={t.label}
-              shortcut={t.key}
-              pressed={tool === t.id}
-              onClick={() => chooseTool(t.id)}
-            />
-          ))}
+        <nav class="toolbar" aria-label="Toolbar">
+          {/* The navigation tools go on the sheet and come off it. Each button is a switch. */}
+          <div class="toolbar-group is-instruments" role="group" aria-labelledby="toolbar-tools">
+            <span id="toolbar-tools" class="t-label toolbar-label">
+              TOOLS
+            </span>
+            {INSTRUMENTS.map((t) => (
+              <IconButton
+                key={t.id}
+                icon={t.icon}
+                label={t.label}
+                shortcut={t.key}
+                pressed={tools.isOn(t.id)}
+                onClick={() => toggleInstrument(t.id)}
+              />
+            ))}
+          </div>
+          {/* The plot tools make, select and erase plot objects. One is active at a time. */}
+          <div class="toolbar-group" role="group" aria-labelledby="toolbar-plot">
+            <span id="toolbar-plot" class="t-label toolbar-label">
+              PLOT
+            </span>
+            {TOOLS.map((t) => (
+              <IconButton
+                key={t.id}
+                icon={t.icon}
+                label={t.label}
+                shortcut={t.key}
+                pressed={tool === t.id}
+                onClick={() => chooseTool(t.id)}
+              />
+            ))}
+          </div>
           <span class="toolbar-rule" aria-hidden="true" />
           <IconButton icon="undo" label="Undo" shortcut="Control+Z" onClick={doUndo} />
           <IconButton icon="redo" label="Redo" shortcut="Control+Shift+Z" onClick={doRedo} />
@@ -369,8 +407,12 @@ export function App() {
             tool={tool}
             options={options}
             onChange={(patch) => setOptions((o) => ({ ...o, ...patch }))}
+            instrument={tools.focused}
             plotter={tools.plotter}
             dividers={tools.dividers}
+            measure={tools.measure}
+            onPlotterCourse={tools.setPlotterCourse}
+            onDividersSpread={tools.setDividersSpread}
             onStepDividers={tools.stepDividers}
             onPlotterToRose={tools.plotterToRose}
           />
@@ -383,6 +425,7 @@ export function App() {
             drawing={tool !== 'pan'}
             fingerPans={settings.fingerPans}
             onDraw={tools.onDraw}
+            grabs={tools.grabs}
             onTap={tools.onTap}
             renderOverlay={tools.renderOverlay}
           />
@@ -448,6 +491,7 @@ export function App() {
                   onSelect={select}
                   onUpdate={updateObject}
                   onErase={erase}
+                  onEraseMany={eraseMany}
                   onExport={onExport}
                   onImport={onImport}
                 >

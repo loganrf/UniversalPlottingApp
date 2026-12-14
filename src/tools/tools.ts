@@ -2,18 +2,35 @@
 import type { PointKind } from '../core/plot';
 import type { IconName } from '../ui/Icon';
 
-export type ToolId = 'pan' | 'pencil' | 'eraser' | 'plotter' | 'dividers' | 'compass' | 'point' | 'measure';
+/** The plot tools. One of them is active at a time. They make plot objects, or select and erase them. */
+export type ToolId = 'pan' | 'pencil' | 'compass' | 'point' | 'eraser';
 
 export const TOOLS: { id: ToolId; label: string; icon: IconName; key: string }[] = [
   { id: 'pan', label: 'Pan and select', icon: 'pan', key: 'V' },
   { id: 'pencil', label: 'Pencil', icon: 'pencil', key: 'P' },
-  { id: 'eraser', label: 'Eraser', icon: 'eraser', key: 'E' },
-  { id: 'plotter', label: 'Plotter', icon: 'plotter', key: 'R' },
-  { id: 'dividers', label: 'Dividers', icon: 'dividers', key: 'D' },
   { id: 'compass', label: 'Compass', icon: 'compass-draw', key: 'C' },
   { id: 'point', label: 'Point and label', icon: 'position', key: 'O' },
+  { id: 'eraser', label: 'Eraser', icon: 'eraser', key: 'E' },
+];
+
+/**
+ * The navigation tools (instruments). They do not make plot objects. The user puts each one
+ * on the sheet or takes it off, and can drag it with any plot tool.
+ */
+export type InstrumentId = 'plotter' | 'dividers' | 'measure';
+
+export const INSTRUMENTS: { id: InstrumentId; label: string; icon: IconName; key: string }[] = [
+  { id: 'plotter', label: 'Plotter', icon: 'plotter', key: 'R' },
+  { id: 'dividers', label: 'Dividers', icon: 'dividers', key: 'D' },
   { id: 'measure', label: 'Measure', icon: 'distance', key: 'M' },
 ];
+
+/** The center of the view on the sheet, and the scale. New instruments go near it. */
+export interface ViewCenter {
+  x: number;
+  y: number;
+  scale: number;
+}
 
 export type PlotMode = 'exact' | 'hand';
 
@@ -43,6 +60,12 @@ export interface PlotterState {
   x: number;
   y: number;
   course: number;
+}
+
+/** The measure line: the two ends. */
+export interface MeasureState {
+  a: { x: number; y: number };
+  b: { x: number; y: number };
 }
 
 /** The dividers: the two points. */

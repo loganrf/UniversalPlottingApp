@@ -123,6 +123,30 @@ ol {
   background: var(--paper);
 }
 
+.toolbar-group {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-1) 0;
+}
+
+/* The navigation tools are a separate box, so that they are clearly not plot tools. */
+.toolbar-group.is-instruments {
+  border: 1px solid var(--rule);
+  background: var(--paper-raised);
+}
+
+.toolbar-label {
+  color: var(--ink-muted);
+  font-size: 10px;
+  line-height: 16px;
+}
+
+.toolbar-group + .toolbar-group {
+  margin-top: var(--space-2);
+}
+
 .toolbar-rule {
   display: block;
   height: 1px;
@@ -433,6 +457,18 @@ ol {
   transform: translateY(-1px) rotate(-45deg);
 }
 
+.checkbox input:indeterminate {
+  background: var(--ink);
+  border-color: var(--ink);
+}
+
+.checkbox input:indeterminate::after {
+  content: '';
+  width: 10px;
+  height: 2px;
+  background: var(--paper);
+}
+
 /* Buttons ---------------------------------------------------------------- */
 
 .btn {
@@ -453,6 +489,11 @@ ol {
 .btn-compact {
   height: 32px;
   padding: 0 var(--space-3);
+}
+
+.btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
 }
 
 .btn-primary {
@@ -649,6 +690,15 @@ ol {
   background: var(--paper);
 }
 
+/* The controls of a navigation tool: a second row under the plot tool options. */
+.tool-options.instrument-options {
+  background: var(--paper-raised);
+}
+
+.instrument-options > p {
+  align-self: center;
+}
+
 .tool-options > p {
   flex: 1 1 200px;
   align-self: center;
@@ -661,6 +711,11 @@ ol {
 
 .opt-field .field-label {
   margin-bottom: 2px;
+}
+
+/* Keep the unit inside the box when the label is wider than the box. */
+.opt-field .field-box {
+  width: max-content;
 }
 
 .field-compact {
@@ -804,6 +859,32 @@ ol {
   border-top: 1px solid var(--rule);
 }
 
+.object-bulk {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: 0 var(--space-3);
+}
+
+.object-item {
+  display: flex;
+  align-items: stretch;
+  border-bottom: 1px solid var(--rule);
+}
+
+/* The check box has a 44 px touch target (UI-02). */
+.object-check {
+  flex: none;
+  justify-content: center;
+  min-width: 44px;
+}
+
+.object-bulk .object-check {
+  justify-content: flex-start;
+  min-width: 0;
+}
+
 .object-row {
   display: flex;
   flex-direction: column;
@@ -811,9 +892,8 @@ ol {
   gap: 2px;
   width: 100%;
   min-height: 48px;
-  padding: var(--space-2) var(--space-3);
+  padding: var(--space-2) var(--space-3) var(--space-2) 0;
   border: 0;
-  border-bottom: 1px solid var(--rule);
   background: none;
   color: var(--ink);
   text-align: left;
@@ -957,6 +1037,21 @@ ol {
     width: 1px;
     height: auto;
     margin: 0 var(--space-1);
+  }
+
+  .toolbar-group {
+    flex-direction: row;
+    padding: 0 var(--space-1);
+  }
+
+  .toolbar-group + .toolbar-group {
+    margin-top: 0;
+    margin-left: var(--space-2);
+  }
+
+  .toolbar-label {
+    writing-mode: vertical-rl;
+    transform: rotate(180deg);
   }
 
   .readout:last-child {
