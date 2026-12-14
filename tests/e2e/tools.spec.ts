@@ -166,3 +166,17 @@ test('erases more than one object in one step, and undo restores them', async ({
   await page.getByRole('button', { name: 'Erase 2 marked' }).click();
   await expect(list.getByRole('listitem')).toHaveCount(1);
 });
+
+test('keeps the app in the screen when a field gets focus (UI-02)', async ({ page }, testInfo) => {
+  await page.getByRole('button', { name: 'Pencil' }).click();
+  await page.getByRole('button', { name: 'Dividers' }).click();
+  const time = page.getByLabel('TIME · UTC');
+  await time.click();
+  // A wide options bar scrolls inside itself. It must not push the app to the side.
+  expect(await page.evaluate(() => document.querySelector('.app')!.scrollLeft)).toBe(0);
+  expect(await page.evaluate(() => document.querySelector('.app')!.scrollWidth)).toBeLessThanOrEqual(page.viewportSize()!.width);
+  // iOS zooms the page for a field with text smaller than 16 px.
+  if (testInfo.project.name !== 'desktop') {
+    expect(parseFloat(await time.evaluate((e) => getComputedStyle(e).fontSize))).toBeGreaterThanOrEqual(16);
+  }
+});

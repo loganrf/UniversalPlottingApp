@@ -12,6 +12,12 @@ body,
   margin: 0;
 }
 
+html {
+  /* Do not let a phone make the text larger when the phone turns. */
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
 body {
   background: var(--paper);
   color: var(--ink);
@@ -158,6 +164,7 @@ ol {
   position: relative;
   display: grid;
   grid-template-rows: auto 1fr auto;
+  grid-template-columns: minmax(0, 1fr);
   min-width: 0;
   min-height: 0;
 }
@@ -690,6 +697,11 @@ ol {
   background: var(--paper);
 }
 
+/* The bars scroll inside the sheet area. They must not make the sheet area wider than the screen. */
+.options-stack {
+  min-width: 0;
+}
+
 /* The controls of a navigation tool: a second row under the plot tool options. */
 .tool-options.instrument-options {
   background: var(--paper-raised);
@@ -1212,4 +1224,14 @@ ol {
 .data-table th {
   color: var(--ink-muted);
   font-weight: normal;
+}
+
+/* iOS zooms the page when a text field with text smaller than 16 px gets focus, and does not zoom back.
+   On a touch screen, fields use 16 px text. The user can still zoom the page with two fingers (WCAG 1.4.4). */
+@media (pointer: coarse) {
+  input,
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
 }

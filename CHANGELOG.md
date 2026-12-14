@@ -10,6 +10,10 @@
 - The toolbar has two separate groups: TOOLS (plotter, dividers, measure) and PLOT (pan and select, pencil, compass, point, eraser).
 - Erase more than one object (TL-15): in Plot > object list, mark objects or Mark all, then Erase marked. One undo restores all of them.
 
+### Fixes
+
+- iPhone and iPad: the page no longer zooms in when you tap a text field, for example TIME · UTC. On a touch screen, text fields now use 16 px text. iOS zooms the page for smaller text and does not zoom back. You can still zoom the page with two fingers.
+
 ### Changes
 
 - You no longer make the plotter, dividers or measure line with a drag on the sheet. Put the tool on the sheet with its button, then drag it.
